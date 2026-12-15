@@ -1,0 +1,91 @@
+name: YM MUSIC Desktop
+run-name: 打包 YM MUSIC · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-latest
+          - platform: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      IS_CI: 'true'
+      YM_USE_PREBUILTS: 'true'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖并准备 SQLite 预编译文件
+        run: |
+          # 避免 npm 对自带预编译文件的 better-sqlite3 触发 node-gyp。
+          npm ci --ignore-scripts
+          targets=(win32-x64)
+          if [[ "$RUNNER_OS" == macOS ]]; then targets=(darwin-x64 darwin-arm64); fi
+          for target in "${targets[@]}"; do
+            test -s "node_modules/better-sqlite3/prebuilds/$target.node"
+            test -s "node_modules/bufferutil/prebuilds/$target/bufferutil.node"
+            test -s "node_modules/utf-8-validate/prebuilds/$target/utf-8-validate.node"
+          done
+          npm run postinstall
+          test -s node_modules/better-sqlite3/build/Release/better_sqlite3.node
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      - name: 编译桌面应用
+        run: npm run build
+
+      - name: Windows x64 安装包和绿色包
+        if: runner.os == 'Windows'
+        run: |
+          npm run pack:win:setup:x64
+          npm run pack:win:7z:x64
+
+      - name: macOS Intel 和 Apple Silicon 磁盘映像
+        if: runner.os == 'macOS'
+        run: |
+          npm run pack:mac:dmg
+          npm run pack:mac:dmg:arm64
+
+      - name: 核对安装文件并生成 SHA-256 清单
+        run: |
+          mkdir packages
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            files=("lx-music-desktop-v${VERSION}-x64-Setup.exe" "lx-music-desktop-v${VERSION}-win_x64-green.7z")
+          else
+            files=("lx-music-desktop-${VERSION}-x64.dmg" "lx-music-desktop-${VERSION}-arm64.dmg")
+          fi
+          for file in "${files[@]}"; do
+            test -s "build/$file" || { echo "::error::Missing or empty build/$file"; exit 1; }
+            cp "build/$file" packages/
+          done
+          cd packages
+          openssl dgst -sha256 -r "${files[@]}" | tr -d '\r' > sha256sum.txt
+          cat sha256sum.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: YM-MUSIC-v${{ env.VERSION }}-${{ matrix.platform }}
+          path: packages/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
