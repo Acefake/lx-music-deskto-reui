@@ -1,5 +1,5 @@
 import { isLinux, isWin } from '@common/utils'
-import { closeWindow, createWindow, getBounds, isExistWindow, alwaysOnTopTools, setAlwaysOnTop, setBounds, setIgnoreMouseEvents, setResizeable, setSkipTaskbar } from './main'
+import { closeWindow, createWindow, getBounds, isExistWindow, alwaysOnTopTools, setAlwaysOnTop, setBounds, setIgnoreMouseEvents, setResizeable, setSkipTaskbar, syncTaskbarTheme } from './main'
 import { sendConfigChange, sendMouseLeave } from './rendererEvent'
 import { buildLyricConfig, getLyricWindowBounds, getTaskbarBounds, initWindowSize, watchConfigKeys } from './utils'
 import { refreshTaskbarMetrics } from './taskbarBounds'
@@ -29,9 +29,11 @@ export const setLrcConfig = (keys: Array<keyof LX.AppSetting>, setting: Partial<
         setSkipTaskbar(true)
         setResizeable(false)
         setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+        syncTaskbarTheme()
         refreshTaskbarMetrics(() => {
           if (isExistWindow() && global.lx.appSetting['desktopLyric.taskbarMode']) {
             setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+            syncTaskbarTheme()
           }
         })
         setAlwaysOnTop(true, 'screen-saver')

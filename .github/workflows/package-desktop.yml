@@ -109,6 +109,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
       - uses: actions/download-artifact@v5
         with:
           path: packages
@@ -129,6 +134,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tag_notes=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")
+          {
+            if [ -n "$tag_notes" ]; then
+              printf '%s\n\n---\n\n' "$tag_notes"
+            fi
+            printf '### 下载说明\n\n- Windows x64：提供 EXE 安装包与 7z 免安装绿色包。\n- macOS：DMG 适用于 Apple Silicon（M 系列芯片）。\n- 安装文件未签名，下载后可使用 `sha256sum.txt` 核对文件完整性。\n'
+          } > release-notes.md
           gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "YM MUSIC $GITHUB_REF_NAME" \
-            --notes "Windows x64 提供 EXE 安装包和 7z 绿色包。macOS 的 DMG 适用于 Apple Silicon。安装文件未签名，下载后可使用 sha256sum.txt 核对完整性。"
+            --notes-file release-notes.md

@@ -7,6 +7,7 @@ export interface TaskbarMetrics {
   trayBottom: number
   safeLeft: number
   safeRight: number
+  isLightTaskbar: boolean
 }
 
 let cachedMetrics: TaskbarMetrics | null = null
@@ -44,7 +45,15 @@ public class LxTaskbarProbe {
   }
 }
 "@
-[LxTaskbarProbe]::Run()
+$rects = [LxTaskbarProbe]::Run()
+if ($rects) {
+  $p = Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize" -ErrorAction SilentlyContinue
+  $a = Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced" -ErrorAction SilentlyContinue
+  $light = if ($null -ne $p.SystemUsesLightTheme) { [int]$p.SystemUsesLightTheme } else { 0 }
+  $al = if ($null -ne $a.TaskbarAl) { [int]$a.TaskbarAl } else { 1 }
+  $da = if ($null -ne $a.TaskbarDa) { [int]$a.TaskbarDa } else { 1 }
+  "$rects|$light,$al,$da"
+}
 `
 
 export const getCachedTaskbarMetrics = (): TaskbarMetrics | null => cachedMetrics
@@ -69,12 +78,17 @@ export const refreshTaskbarMetrics = (onUpdated?: () => void) => {
 
       if (err == null && stdout) {
         const line = stdout.trim().split(/\r?\n/).pop()?.trim()
-        const parts = line ? line.split('|').map(p => p.split(',').map(Number)) : []
-        if (parts.length >= 3 && !parts.some(p => p.length !== 4 || p.some(Number.isNaN))) {
+        const segments = line ? line.split('|') : []
+        const rectParts = segments.slice(0, 3).map(p => p.split(',').map(Number))
+        const metaParts = segments[3] ? segments[3].split(',').map(Number) : [0, 1, 1]
+        if (rectParts.length === 3 && !rectParts.some(p => p.length !== 4 || p.some(Number.isNaN))) {
           const display = screen.getPrimaryDisplay()
           const scale = display.scaleFactor ?? 1
           const { bounds } = display
-          const [tr, nr, rr] = parts
+          const [tr, nr, rr] = rectParts
+          const isLightTaskbar = metaParts[0] === 1
+          const taskbarAl = Number.isNaN(metaParts[1]) ? 1 : metaParts[1]
+          const taskbarDa = Number.isNaN(metaParts[2]) ? 1 : metaParts[2]
 
           const trayLeft = Math.round(tr[0] / scale)
           const trayTop = Math.round(tr[1] / scale)
@@ -88,9 +102,13 @@ export const refreshTaskbarMetrics = (onUpdated?: () => void) => {
           if (isHorizontal && isVisibleOnScreen) {
             const notifyLeft = nr[2] > nr[0] ? Math.round(nr[0] / scale) : bounds.x + bounds.width
             const rebarRight = rr[2] > rr[0] ? Math.round(rr[2] / scale) : bounds.x
+            // On left-aligned Windows 11 taskbar with Widgets enabled, the XAML weather widget sits immediately left of TrayNotifyWnd.
+            const rightWidgetReserve = taskbarAl === 0 && taskbarDa !== 0 ? 176 : 8
 
-            // Leave a clean gap so the widget never overlaps system tray icons or taskbar app icons
-            const safeRight = notifyLeft > bounds.x + 220 ? notifyLeft - 8 : bounds.x + bounds.width - 8
+            // Leave a clean gap so the widget never overlaps system tray icons, weather widget, or taskbar app icons
+            const safeRight = notifyLeft > bounds.x + 220 + rightWidgetReserve
+              ? notifyLeft - rightWidgetReserve
+              : bounds.x + bounds.width - 8
             const safeLeft = rebarRight > bounds.x && rebarRight < safeRight - 220 ? rebarRight + 8 : bounds.x + 8
 
             cachedMetrics = {
@@ -98,6 +116,7 @@ export const refreshTaskbarMetrics = (onUpdated?: () => void) => {
               trayBottom,
               safeLeft,
               safeRight,
+              isLightTaskbar,
             }
           } else {
             cachedMetrics = null

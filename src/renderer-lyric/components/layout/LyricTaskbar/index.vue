@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (prefers-color-scheme: light) {
+:global(html.taskbar-light) {
   .bar {
     color: #1a1a1a;
 

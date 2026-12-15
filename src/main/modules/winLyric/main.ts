@@ -2,7 +2,7 @@ import path from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
 import { debounce, getPlatform, isLinux, isWin } from '@common/utils'
 import { getTaskbarBounds, initWindowSize, minHeight, minWidth } from './utils'
-import { refreshTaskbarMetrics } from './taskbarBounds'
+import { getCachedTaskbarMetrics, refreshTaskbarMetrics } from './taskbarBounds'
 import { mainSend } from '@common/mainIpc'
 import { encodePath } from '@common/utils/electron'
 
@@ -60,6 +60,7 @@ const winEvent = () => {
     refreshTaskbarMetrics(() => {
       if (browserWindow && global.lx.appSetting['desktopLyric.taskbarMode']) {
         setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+        syncTaskbarTheme()
       }
     })
   }
@@ -120,9 +121,11 @@ const winEvent = () => {
     showWindow()
     if (global.lx.appSetting['desktopLyric.taskbarMode']) {
       setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+      syncTaskbarTheme()
       refreshTaskbarMetrics(() => {
         if (browserWindow && global.lx.appSetting['desktopLyric.taskbarMode']) {
           setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+          syncTaskbarTheme()
         }
       })
       browserWindow.setIgnoreMouseEvents(false)
@@ -213,6 +216,12 @@ export const createWindow = () => {
   // browserWindow.webContents.openDevTools()
   global.lx.event_app.desktop_lyric_window_created(browserWindow)
 }
+export const syncTaskbarTheme = () => {
+  if (!browserWindow || browserWindow.isDestroyed()) return
+  const isLight = Boolean(getCachedTaskbarMetrics()?.isLightTaskbar)
+  void browserWindow.webContents.executeJavaScript(`document.documentElement.classList.toggle('taskbar-light', ${isLight})`).catch(() => {})
+}
+
 export const isExistWindow = (): boolean => !!browserWindow
 
 export const closeWindow = () => {
