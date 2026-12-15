@@ -1,384 +1,201 @@
 <template>
-  <div ref="dom_lists" :class="$style.lists">
-    <div :class="$style.listHeader">
-      <h2 :class="$style.listsTitle">{{ $t('my_list') }}</h2>
-      <div :class="$style.headerBtns">
-        <button :class="$style.listsAdd" :aria-label="$t('lists__new_list_btn')" @click="isShowNewList = true">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="70%" viewBox="0 0 24 24" space="preserve">
-            <use xlink:href="#icon-list-add" />
-          </svg>
-        </button>
-        <button :class="$style.listsAdd" :aria-label="$t('list_update_modal__title')" @click="isShowListUpdateModal = true">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="transform: rotate(45deg);" height="70%" viewBox="0 0 24 24" space="preserve">
-            <use xlink:href="#icon-refresh" />
-          </svg>
-        </button>
+  <section :class="[$style.lists, { [$style.compact]: collapsed }]">
+    <div :class="$style.header">
+      <span>{{ $t('reui_lists') }}</span>
+      <button :title="$t('lists__new_list_btn')" :aria-label="$t('lists__new_list_btn')" @click="startEdit()"><Plus /></button>
+      <button :title="$t('lists__import')" :aria-label="$t('lists__import')" @click="handleImportList(defaultList, 0)"><Import /></button>
+      <button :title="$t('list_update_modal__title')" :aria-label="$t('list_update_modal__title')" @click="isShowListUpdateModal = true"><RefreshCw /></button>
+    </div>
+    <input
+      v-if="editingId != null" ref="editor" v-model="draft" :class="$style.input"
+      :aria-label="$t(editingId ? 'lists__rename' : 'lists__new_list_btn')" :placeholder="$t('lists__new_list_input')"
+      @keydown.stop @keydown.enter.stop="onEnter" @keyup.esc.stop="editingId = null" @blur="save"
+    >
+    <div :class="[$style.row, { [$style.selected]: listId == defaultList.id, [$style.target]: isShowMenu && menuId == defaultList.id }]" @contextmenu.prevent="openMenu($event, -2)">
+      <router-link :to="link(defaultList)" :title="$t(defaultList.name)"><ListMusic /><span>{{ $t(defaultList.name) }}</span></router-link>
+      <button v-if="!collapsed" :aria-label="$t(defaultList.name) + ' · ' + $t('action')" @click.stop="openMenu($event, -2)"><Ellipsis /></button>
+    </div>
+    <div ref="rows">
+      <div
+        v-for="(item, index) in userLists" :key="item.id"
+        :class="[$style.row, { [$style.selected]: listId == item.id, [$style.target]: isShowMenu && menuId == item.id }]"
+        @contextmenu.prevent="openMenu($event, index)"
+      >
+        <router-link :to="link(item)" :title="item.name" :draggable="false">
+          <RefreshCw v-if="fetchingListStatus[item.id]" :class="$style.syncing" />
+          <ListMusic v-else /><span>{{ item.name }}</span>
+        </router-link>
+        <button v-if="!collapsed" :aria-label="item.name + ' · ' + $t('action')" @click.stop="openMenu($event, index)"><Ellipsis /></button>
       </div>
     </div>
-    <ul ref="dom_lists_list" class="scroll player-scroll" :class="[$style.listsContent, { [$style.sortable]: isModDown }]">
-      <li
-        class="default-list" :class="[$style.listsItem, {[$style.active]: defaultList.id == listId}, {[$style.clicked]: rightClickItemIndex == -2}, {[$style.fetching]: fetchingListStatus[defaultList.id]}]"
-        :aria-label="$t(defaultList.name)" :aria-selected="defaultList.id == listId"
-        @contextmenu="handleListsItemRigthClick($event, -2)" @click="handleListToggle(defaultList.id)"
-      >
-        <span :class="$style.listsLabel">
-          {{ $t(defaultList.name) }}
-        </span>
-      </li>
-      <li
-        class="default-list" :class="[$style.listsItem, {[$style.active]: loveList.id == listId}, {[$style.clicked]: rightClickItemIndex == -1}, {[$style.fetching]: fetchingListStatus[loveList.id]}]"
-        :aria-label="$t(loveList.name)" :aria-selected="loveList.id == listId"
-        @contextmenu="handleListsItemRigthClick($event, -1)" @click="handleListToggle(loveList.id)"
-      >
-        <span :class="$style.listsLabel">
-          {{ $t(loveList.name) }}
-        </span>
-      </li>
-      <li
-        v-for="(item, index) in userLists"
-        :key="item.id" class="user-list"
-        :class="[$style.listsItem, {[$style.active]: item.id == listId}, {[$style.clicked]: rightClickItemIndex == index}, {[$style.fetching]: fetchingListStatus[item.id]}]"
-        :data-index="index" :aria-label="item.name" :aria-selected="item.id == listId" @contextmenu="handleListsItemRigthClick($event, index)"
-      >
-        <span :class="$style.listsLabel" @click="handleListToggle(item.id, index + 2)">
-          {{ item.name }}
-        </span>
-        <base-input
-          :class="$style.listsInput" type="text" :value="item.name"
-          :placeholder="item.name" @keyup.enter="handleSaveListName(index, $event)" @blur="handleSaveListName(index, $event)"
-        />
-      </li>
-      <transition enter-active-class="animated-fast slideInLeft" leave-active-class="animated-fast fadeOut" @after-leave="isNewListLeave = false" @after-enter="$refs.dom_listsNewInput.focus()">
-        <li v-if="isShowNewList" :class="[$style.listsItem, $style.listsNew, {[$style.newLeave]: isNewListLeave}]">
-          <base-input
-            ref="dom_listsNewInput" :class="$style.listsInput" type="text" :placeholder="$t('lists__new_list_input')"
-            @keyup.enter="handleCreateList" @blur="handleCreateList"
-          />
-        </li>
-      </transition>
-    </ul>
     <base-menu v-model="isShowMenu" :menus="menus" :xy="menuLocation" item-name="name" @menu-click="handleMenuClick" />
     <DuplicateMusicModal v-model:visible="isShowDuplicateMusicModal" :list-info="duplicateListInfo" />
     <ListSortModal v-model:visible="isShowListSortModal" :list-info="sortListInfo" />
     <ListUpdateModal v-model:visible="isShowListUpdateModal" />
-  </div>
+  </section>
 </template>
 
-<script>
+<script setup>
+import { Plus, ListMusic, Ellipsis, Import, RefreshCw } from '@lucide/vue'
 import { openUrl } from '@common/utils/electron'
-
+import { computed, ref, watch } from '@common/utils/vueTools'
+import { useRouter } from '@common/utils/vueRouter'
 import musicSdk from '@renderer/utils/musicSdk'
+import { defaultList, fetchingListStatus, loveList, userLists } from '@renderer/store/list/state'
+import { removeUserList } from '@renderer/store/list/action'
+import { dialog } from '@renderer/plugins/Dialog'
+import { saveListPrevSelectId } from '@renderer/utils/data'
+import { useI18n } from '@renderer/plugins/i18n'
 import DuplicateMusicModal from './components/DuplicateMusicModal.vue'
 import ListSortModal from './components/ListSortModal.vue'
 import ListUpdateModal from './components/ListUpdateModal.vue'
-
-import { defaultList, loveList, userLists, fetchingListStatus } from '@renderer/store/list/state'
-import { removeUserList } from '@renderer/store/list/action'
-
-import { ref, watch } from '@common/utils/vueTools'
-import { useRouter } from '@common/utils/vueRouter'
-import { LIST_IDS } from '@common/constants'
-
-import { dialog } from '@renderer/plugins/Dialog'
-
-import { saveListPrevSelectId } from '@renderer/utils/data'
-
-import { useI18n } from '@renderer/plugins/i18n'
-
-
 import useShare from './useShare'
 import useMenu from './useMenu'
 import useListUpdate from './useListUpdate'
 import useSort from './useSort'
-import useDarg from './useDarg'
+import useDrag from './useDarg'
 import useEditList from './useEditList'
-import useListScroll from './useListScroll'
 import useDuplicate from './useDuplicate'
 
-export default {
-  name: 'MyLists',
-  components: {
-    DuplicateMusicModal,
-    ListSortModal,
-    ListUpdateModal,
-  },
-  props: {
-    listId: {
-      type: String,
-      required: true,
-    },
-  },
-  emits: ['show-menu'],
-  setup(props, { emit }) {
-    const router = useRouter()
-    const t = useI18n()
+const props = defineProps({ listId: { type: String, default: null }, collapsed: Boolean })
+const emit = defineEmits(['expand'])
+const router = useRouter()
+const t = useI18n()
+const rows = ref(null)
+const canDrag = computed(() => !props.collapsed)
+const link = list => ({ path: '/list', query: { id: list.id } })
+const { handleImportList, handleExportList } = useShare()
+const { isShowListUpdateModal, handleUpdateSourceList } = useListUpdate()
+const { isShowListSortModal, sortListInfo, handleSortList } = useSort()
+const { isShowDuplicateMusicModal, duplicateListInfo, handleDuplicateList } = useDuplicate()
+const { editingId, draft, editor, edit, save } = useEditList()
 
-    const dom_lists_list = ref(null)
-    const rightClickItemIndex = ref(-10)
+watch(() => props.listId, id => {
+  if (id) saveListPrevSelectId(id)
+}, { immediate: true })
 
-    const { handleImportList, handleExportList } = useShare()
-    const { isShowListUpdateModal, handleUpdateSourceList } = useListUpdate()
-    const { isShowListSortModal, sortListInfo, handleSortList } = useSort()
-    const { isShowDuplicateMusicModal, duplicateListInfo, handleDuplicateList } = useDuplicate()
-    const { handleRename, handleSaveListName, isShowNewList, isNewListLeave, handleCreateList } = useEditList({ dom_lists_list })
-    useListScroll({ dom_lists_list })
+watch(() => userLists.findIndex(list => list.id == props.listId), index => {
+  if (index >= 0) rows.value?.children[index]?.scrollIntoView({ block: 'nearest' })
+}, { flush: 'post' })
 
-    const handleOpenSourceDetailPage = async(listInfo) => {
-      const { source, sourceListId } = listInfo
-      if (!sourceListId) return
-      let url
-      if (/board__/.test(sourceListId)) {
-        const id = sourceListId.replace(/board__/, '')
-        url = musicSdk[source].leaderboard.getDetailPageUrl?.(id.split('+')[0])
-      } else if (musicSdk[source]?.songList?.getDetailPageUrl) {
-        url = await musicSdk[source].songList.getDetailPageUrl(sourceListId)
-      }
-      if (!url) return
-      void openUrl(url)
-    }
-
-    const handleRemove = (listInfo) => {
-      void dialog.confirm({
-        message: t('lists__remove_tip', { name: listInfo.name }),
-        confirmButtonText: t('lists__remove_tip_button'),
-      }).then(isRemove => {
-        if (!isRemove) return
-        void removeUserList([listInfo.id])
-        if (props.listId == listInfo.id) {
-          handleListToggle(LIST_IDS.DEFAULT)
-        }
-      })
-    }
-
-    const {
-      menus,
-      menuLocation,
-      isShowMenu,
-      showMenu,
-      menuClick,
-    } = useMenu({
-      emit,
-
-      handleImportList,
-      handleExportList,
-      handleUpdateSourceList,
-      handleOpenSourceDetailPage,
-      handleSortList,
-      handleDuplicateList,
-      handleRename,
-      handleRemove,
-    })
-
-    const handleListsItemRigthClick = (event, index) => {
-      rightClickItemIndex.value = index
-      showMenu(event, index)
-    }
-
-    const handleListToggle = (id) => {
-      if (id == props.listId) return
-      router.replace({
-        path: '/list',
-        query: { id },
-      }).catch(_ => _)
-    }
-
-    const handleMenuClick = (action) => {
-      if (rightClickItemIndex.value < -2) return
-      let index = rightClickItemIndex.value
-      rightClickItemIndex.value = -10
-      menuClick(action, index)
-    }
-
-    const { isModDown } = useDarg({ dom_lists_list, handleMenuClick, handleSaveListName })
-
-
-    watch(() => props.listId, (listId) => {
-      saveListPrevSelectId(listId)
-    })
-
-    watch(() => userLists, (lists) => {
-      if (lists.some(l => l.id == props.listId)) return
-      void router.replace({
-        path: '/list',
-        query: {
-          id: defaultList.id,
-        },
-      })
-    })
-
-    return {
-      rightClickItemIndex,
-      defaultList,
-      loveList,
-      userLists,
-      fetchingListStatus,
-      dom_lists_list,
-      isShowListUpdateModal,
-      isShowListSortModal,
-      sortListInfo,
-      isShowDuplicateMusicModal,
-      duplicateListInfo,
-      handleSaveListName,
-      isShowNewList,
-      isNewListLeave,
-      handleCreateList,
-      handleListsItemRigthClick,
-      isShowMenu,
-      handleMenuClick,
-      menus,
-      menuLocation,
-      handleListToggle,
-      isModDown,
-      hideMenu: handleMenuClick,
-    }
-  },
+const startEdit = index => {
+  if (props.collapsed) emit('expand')
+  edit(index)
 }
+const onEnter = event => {
+  if (!event.isComposing) event.target.blur()
+}
+
+const handleOpenSourceDetailPage = async(listInfo) => {
+  const { source, sourceListId } = listInfo
+  if (!sourceListId) return
+  let url
+  if (/board__/.test(sourceListId)) {
+    const id = sourceListId.replace(/board__/, '')
+    url = musicSdk[source].leaderboard.getDetailPageUrl?.(id.split('+')[0])
+  } else if (musicSdk[source]?.songList?.getDetailPageUrl) {
+    url = await musicSdk[source].songList.getDetailPageUrl(sourceListId)
+  }
+  if (!url) return
+  void openUrl(url)
+}
+
+const handleRemove = async(list) => {
+  if (!await dialog.confirm({
+    message: t('lists__remove_tip', { name: list.name }),
+    confirmButtonText: t('lists__remove_tip_button'),
+  })) return
+  await removeUserList([list.id])
+  if (props.listId == list.id) await router.replace(link(defaultList))
+}
+
+const { menus, menuLocation, isShowMenu, showMenu, hideMenu, menuClick } = useMenu({
+  handleImportList,
+  handleExportList,
+  handleUpdateSourceList,
+  handleOpenSourceDetailPage,
+  handleSortList,
+  handleDuplicateList,
+  handleRename: startEdit,
+  handleRemove,
+})
+useDrag(rows, canDrag, hideMenu)
+
+let menuIndex
+const menuId = ref(null)
+const openMenu = (event, index) => {
+  if (event.type == 'click' && isShowMenu.value && menuIndex == index) {
+    hideMenu()
+    return
+  }
+  menuIndex = index
+  menuId.value = index == -2 ? defaultList.id : index == -1 ? loveList.id : userLists[index]?.id
+  showMenu(event, index)
+}
+const handleMenuClick = action => {
+  if (menuIndex >= 0 && userLists[menuIndex]?.id != menuId.value) {
+    isShowMenu.value = false
+    return
+  }
+  menuClick(action, menuIndex)
+}
+defineExpose({ openMenu })
 </script>
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
-
-@lists-item-height: 36px;
 .lists {
-  flex: none;
-  width: @sidebar-width;
-  border-radius: @radius-border;
-  display: flex;
-  flex-flow: column nowrap;
-}
-.listHeader {
-  position: relative;
-  display: flex;
-  flex-flow: row nowrap;
-  border-bottom: var(--color-list-header-border-bottom);
-  &:hover {
-    .listsAdd {
-      opacity: 1;
-    }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    border-radius: @form-radius;
+    cursor: pointer;
+    &:hover { background: var(--rail-hover, var(--color-primary-alpha-900)); }
+    &[aria-pressed=true] { color: var(--moss-action); font-weight: 600; }
+    svg { width: 16px; height: 16px; }
   }
 }
-.listsTitle {
-  flex: auto;
+.header, .row { display: flex; align-items: center; }
+.header {
+  gap: 2px;
+  margin: 12px 4px 3px 8px;
+  padding-top: 7px;
+  border-top: var(--divider);
   font-size: 12px;
-  line-height: 38px;
-  padding: 0 10px;
-  .mixin-ellipsis-1();
+  span { flex: 1; min-width: 0; .mixin-ellipsis-1(); opacity: .68; }
+  button svg { width: 15px; height: 15px; }
 }
-.headerBtns {
-  flex: none;
-  display: flex;
-}
-.listsAdd {
-  // position: absolute;
-  // right: 0;
-  margin-top: 6px;
-  background: none;
-  height: 30px;
-  border: none;
-  outline: none;
-  border-radius: @radius-border;
-  cursor: pointer;
-  opacity: .1;
-  transition: opacity @transition-normal;
-  color: var(--color-button-font);
-  svg {
-    vertical-align: bottom;
-  }
-  &:active {
-    opacity: .7 !important;
-  }
-  &:hover {
-    opacity: .6 !important;
-  }
-}
-.listsContent {
-  flex: auto;
-  min-width: 0;
-  overflow-y: scroll !important;
-  // border-right: 1px solid rgba(0, 0, 0, 0.12);
-
-  &.sortable {
-    * {
-      -webkit-user-drag: element;
-    }
-
-    .listsItem {
-      &:hover, &.active, &.selected, &.clicked {
-        background-color: transparent !important;
-      }
-
-      &.dragingItem {
-        background-color: var(--color-primary-background-hover) !important;
-      }
-    }
-  }
-}
-.listsItem {
-  position: relative;
-  transition: .3s ease;
-  transition-property: color, background-color, opacity;
-  background-color: transparent;
-  &:not(.active) {
-    &:hover {
-      background-color: var(--color-primary-background-hover);
-      cursor: pointer;
-    }
-  }
-  .sidebar-item();
-  &.selected {
-    background-color: var(--color-primary-font-active);
-  }
-  &.clicked {
-    background-color: var(--color-primary-background-hover);
-  }
-  &.fetching {
-    opacity: .5;
-  }
-  &.editing {
-    padding: 0 10px;
-    background-color: var(--color-primary-background-hover);
-    .listsLabel {
-      display: none;
-    }
-    .listsInput {
-      display: block;
-    }
-  }
-}
-.listsLabel {
-  display: block;
-  height: @lists-item-height;
-  padding: 0 10px;
-  font-size: 13px;
-  line-height: @lists-item-height;
-  .mixin-ellipsis-1();
-}
-.listsInput {
+.input {
+  box-sizing: border-box;
   width: 100%;
-  height: @lists-item-height;
-  // border: none;
-  padding: 0;
-  // padding-bottom: 1px;
-  line-height: @lists-item-height;
-  background: none !important;
-  border-radius: 0;
-  // outline: none;
   font-size: 13px;
-  display: none;
-  // font-family: inherit;
+  margin: 3px 0;
+  padding: 8px;
+  border-radius: @form-radius;
+  background: var(--rail-hover, var(--color-primary-alpha-900));
+  border: 1px solid var(--moss-action);
+  color: inherit;
 }
-
-.listsNew {
-  padding: 0 10px;
-  background-color: var(--color-primary-background-hover) !important;
-  .listsInput {
-    display: block;
+.row {
+  border-radius: @form-radius;
+  a { min-width: 0; flex: 1; }
+  button { margin-right: 3px; }
+  &.selected {
+    background: var(--rail-selected, var(--color-primary-alpha-900));
+    font-weight: 600;
+    svg { color: var(--moss-action); }
   }
 }
-.newLeave {
-  margin-top: -@lists-item-height;
-  z-index: -1;
-}
-
-
+.target { background: var(--rail-hover, var(--color-primary-alpha-900)); }
+.syncing { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ghost { opacity: .4; background: var(--rail-selected); }
+.compact .header { margin: 10px 4px; padding: 0; span, button { display: none; } }
 </style>

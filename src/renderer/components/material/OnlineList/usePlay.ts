@@ -11,6 +11,7 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
   selectedList: Ref<LX.Music.MusicInfoOnline[]>
   props: {
     list: LX.Music.MusicInfoOnline[]
+    customPlay?: boolean
   }
   removeAllSelect: () => void
   emit: (event: 'show-menu' | 'play-list' | 'togglePage', ...args: any[]) => void
@@ -43,7 +44,7 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
   }
 
   const playFromCover = (index: number) => {
-    if (appSetting['list.isClickPlayList']) emit('play-list', index)
+    if (props.customPlay === true || appSetting['list.isClickPlayList']) emit('play-list', index)
     else void handlePlayMusic(index, true)
   }
 

@@ -252,8 +252,8 @@ export default {
   // will-change: transform;
 
   &.filter {
-    background: rgba(0, 0, 0, .45);
-    backdrop-filter: blur(5px);
+    background: rgba(0, 0, 0, .28);
+    backdrop-filter: blur(8px);
   }
 
   // &:before {
@@ -283,30 +283,37 @@ export default {
 
 .header {
   flex: none;
-  padding: 6px 8px 0;
+  padding: 10px 10px 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   min-height: 8px;
 
   button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
     border: none;
     cursor: pointer;
-    padding: 5px;
+    padding: 0;
     border-radius: 50%;
-    background-color: var(--color-primary-alpha-900);
+    background-color: color-mix(in srgb, var(--color-font) 6%, transparent);
     color: var(--color-font);
+    opacity: .72;
     outline: none;
-    transition: background-color 0.2s ease;
+    transition: background-color .16s ease, opacity .16s ease;
     line-height: 0;
 
     svg { display: block; }
 
     &:hover {
-      background-color: var(--color-primary-dark-100-alpha-600);
+      opacity: 1;
+      background-color: color-mix(in srgb, var(--color-font) 12%, transparent);
     }
     &:active {
-      background-color: var(--color-primary-dark-200-alpha-600);
+      background-color: color-mix(in srgb, var(--color-font) 18%, transparent);
     }
   }
 }

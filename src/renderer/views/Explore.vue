@@ -1,5 +1,5 @@
 <template>
-  <main class="scroll player-scroll" :class="$style.explore">
+  <main class="scroll player-scroll" :class="[$style.explore, { [$style.recentPage]: recent }]">
     <div v-if="recent || library" :class="$style.heading">
       <h1>{{ $t(recent ? 'reui_recent' : 'moss_library') }}</h1>
     </div>
@@ -38,6 +38,7 @@
               <b>{{ entry.musicInfo.name }}</b>
               <small>{{ entry.musicInfo.singer }}</small>
             </button>
+            <common-love-btn :song="entry.musicInfo" hover-only />
           </div>
           <button v-if="!board.entries.length" :disabled="board.loading" @click="loadChart(board, true)">
             {{ $t(board.loading ? 'loading' : 'reui_retry') }}
@@ -53,26 +54,29 @@
       <div v-if="!recent" :class="$style.heading">
         <router-link to="/explore?recent=1">{{ $t('reui_recent') }}<ChevronRight /></router-link>
       </div>
-      <div :class="$style.rows">
-        <div v-for="entry in tracks" :key="entry.musicInfo.id" class="track-row" :class="$style.row">
-          <common-track-cover :song="song(entry)" @play="replay(entry)" />
-          <button :class="$style.trackName" @click="replay(entry)">
-            <span><b>{{ song(entry).name }}</b><small>{{ song(entry).singer }}</small></span>
-          </button>
-          <button :aria-label="$t('moss_queue')" @click="addTempPlayList([entry])"><ListPlus :size="17" /></button>
-        </div>
+      <div :class="[$style.recentWrap, { [$style.libraryRecent]: library && !recent }]">
+        <material-online-list
+          :list="recentList"
+          :page="1"
+          :limit="recentList.length || 1"
+          :total="recentList.length"
+          :source-tag="appSetting['list.isShowSource']"
+          :no-item="recentList.length ? '' : $t('no_item')"
+          custom-play
+          @play-list="playRecent"
+        />
       </div>
-      <small v-if="!tracks.length">{{ $t('no_item') }}</small>
     </template>
   </main>
 </template>
 
 <script setup>
-import { Heart, ListMusic, ChevronLeft, ChevronRight, ListPlus } from '@lucide/vue'
+import { Heart, ListMusic, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { LIST_IDS } from '@common/constants'
 import { getMergedBoards, getListDetail } from '@renderer/store/leaderboard/action'
-import { computed, ref, watch } from '@common/utils/vueTools'
+import { computed, markRaw, ref, watch } from '@common/utils/vueTools'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
+import { appSetting } from '@renderer/store/setting'
 import { useI18n } from '@root/lang'
 import { useRoute } from '@common/utils/vueRouter'
 import { playMusicInfo, recentTracks } from '@renderer/store/player/state'
@@ -91,11 +95,24 @@ const collections = computed(() => [
   ...userLists,
 ])
 const recent = computed(() => route.query.recent == '1')
+const song = entry => entry.musicInfo.metadata?.musicInfo ?? entry.musicInfo
 const tracks = computed(() => {
   const list = recentTracks.length ? recentTracks : playMusicInfo.musicInfo ? [playMusicInfo] : []
-  return recent.value ? list : list.slice(0, 6)
+  const seen = new Set()
+  const unique = []
+  for (const entry of list) {
+    const info = song(entry)
+    if (!info || seen.has(info.id)) continue
+    seen.add(info.id)
+    unique.push(entry)
+  }
+  return recent.value ? unique : unique.slice(0, 6)
 })
-const song = entry => entry.musicInfo.metadata?.musicInfo ?? entry.musicInfo
+const recentList = computed(() => tracks.value.map(song))
+const playRecent = index => {
+  const entry = tracks.value[index]
+  if (entry) replay(entry)
+}
 const fallback = event => {
   if (event.target.getAttribute('src') != lake) event.target.src = lake
 }
@@ -118,7 +135,7 @@ const loadChart = async(board, refresh = false) => {
   board.loading = true
   try {
     const { list } = await getListDetail(board.id, 1, refresh)
-    board.entries = list.slice(0, 4).map(musicInfo => ({ musicInfo, listId: LIST_IDS.PLAY_LATER }))
+    board.entries = list.slice(0, 4).map(musicInfo => ({ musicInfo: markRaw(musicInfo), listId: LIST_IDS.PLAY_LATER }))
   } catch {
     board.entries = []
   } finally {
@@ -196,19 +213,23 @@ void load()
   .heading { margin: 0 0 8px; }
 }
 .chartTrack {
-  display: flex; align-items: center; border-radius: @form-radius; padding: 5px 4px;
+  display: flex; align-items: center; gap: 4px; border-radius: @form-radius; padding: 5px 4px;
   &:hover { background: var(--rail-hover); }
   > button:first-child { width: 38px; height: 38px; flex: none; }
-  > button:last-child { min-width: 0; flex: 1; text-align: left; }
+  > button:nth-child(2) { min-width: 0; flex: 1; text-align: left; }
 }
-.rows { display: block; }
-.row {
-  display: flex; align-items: center; gap: 12px; padding: 9px 4px;
-  border-top: var(--divider);
-  &:hover { background: var(--color-primary-background-hover); border-radius: @form-radius; }
-  button:not(:first-of-type) { display: flex; align-items: center; gap: 10px; text-align: left; }
-  .trackName { flex: 1; min-width: 0; gap: 0; }
-  .trackName > span { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-  span small { max-width: 40%; }
+.recentPage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.recentWrap {
+  flex: 1;
+  min-height: 240px;
+}
+.libraryRecent {
+  flex: none;
+  height: 400px;
 }
 </style>

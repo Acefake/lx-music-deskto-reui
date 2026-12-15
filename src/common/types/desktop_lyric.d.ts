@@ -2,6 +2,7 @@ declare namespace LX {
   namespace DesktopLyric {
     interface Config {
       'desktopLyric.enable': LX.AppSetting['desktopLyric.enable']
+      'desktopLyric.taskbarMode': LX.AppSetting['desktopLyric.taskbarMode']
       'desktopLyric.isLock': LX.AppSetting['desktopLyric.isLock']
       'desktopLyric.isAlwaysOnTop': LX.AppSetting['desktopLyric.isAlwaysOnTop']
       'desktopLyric.isAlwaysOnTopLoop': LX.AppSetting['desktopLyric.isAlwaysOnTopLoop']
@@ -39,7 +40,7 @@ declare namespace LX {
       'player.playbackRate': LX.AppSetting['player.playbackRate']
     }
 
-    type WinMainActions = 'get_info' | 'get_status' | 'get_analyser_data_array'
+    type WinMainActions = 'get_info' | 'get_status' | 'get_analyser_data_array' | 'play_prev' | 'toggle_play' | 'play_next' | 'toggle_love' | 'focus_main'
 
     interface LyricActionBase <A> {
       action: A
@@ -58,7 +59,8 @@ declare namespace LX {
       tlrc: string | null
       rlrc: string | null
       lxlrc: string | null
-      // pic: string | null
+      pic: string | null
+      isLoved: boolean
       isPlay: boolean
       line: number
       played_time: number
@@ -79,6 +81,8 @@ declare namespace LX {
     | LyricAction<'set_play', number>
     | LyricAction<'set_pause'>
     | LyricAction<'set_stop'>
+    | LyricAction<'set_pic', string | null>
+    | LyricAction<'set_love', boolean>
     | LyricAction<'send_analyser_data_array', Uint8Array>
 
 

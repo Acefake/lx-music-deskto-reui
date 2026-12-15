@@ -14,8 +14,8 @@
             </tr>
             <tr v-else>
               <th class="nobreak">{{ $t('music_name') }}</th>
-              <th class="nobreak" style="width: 24%;">{{ $t('music_singer') }}</th>
-              <th class="nobreak" style="width: 27%;">{{ $t('music_album') }}</th>
+              <th class="nobreak" style="width: 25%;">{{ $t('music_singer') }}</th>
+              <th class="nobreak" style="width: 28%;">{{ $t('music_album') }}</th>
               <th class="nobreak" style="width: 10%;">{{ $t('music_time') }}</th>
             </tr>
           </thead>
@@ -32,16 +32,14 @@
                 <div class="list-item-cell auto name">
                   <common-track-cover :song="item" @play="playFromCover(index)" />
                   <span class="select name" :aria-label="item.name">{{ item.name }}</span>
-                  <span v-if="item.meta._qualitys.flac24bit" class="no-select badge badge-hires">{{ $t('tag__lossless_24bit') }}</span>
-                  <span v-else-if="item.meta._qualitys.ape || item.meta._qualitys.flac || item.meta._qualitys.wav" class="no-select badge badge-theme-primary">{{ $t('tag__lossless') }}</span>
-                  <span v-else-if="item.meta._qualitys['320k']" class="no-select badge badge-theme-secondary">{{ $t('tag__high_quality') }}</span>
-                  <span v-if="sourceTag" class="no-select badge badge-theme-tertiary">{{ item.source }}</span>
+                  <common-track-badges :song="item" :show-source="sourceTag" />
+                  <common-love-btn :song="item" hover-only style="margin-left: auto;" />
                 </div>
                 <div class="list-item-cell" style="flex: 0 0 22%;"><ArtistLinks :singer="item.singer" :source="item.source" /></div>
                 <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
                 <div class="list-item-cell" style="flex: 0 0 9%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
                 <div class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
-                  <material-list-buttons :index="index" :remove-btn="false" :download-btn="assertApiSupport(item.source)" :play-btn="checkApiSource ? assertApiSupport(item.source) : true" @btn-click="handleListBtnClick" />
+                  <material-list-buttons :index="index" :remove-btn="false" :download-btn="assertApiSupport(item.source) && item.source != 'local'" :play-btn="checkApiSource ? assertApiSupport(item.source) : true" @btn-click="handleListBtnClick" />
                 </div>
               </div>
             </template>
@@ -62,13 +60,11 @@
                 <div class="list-item-cell auto name">
                   <common-track-cover :song="item" @play="playFromCover(index)" />
                   <span class="select name" :aria-label="item.name">{{ item.name }}</span>
-                  <span v-if="item.meta._qualitys.flac24bit" class="no-select badge badge-hires">{{ $t('tag__lossless_24bit') }}</span>
-                  <span v-else-if="item.meta._qualitys.ape || item.meta._qualitys.flac || item.meta._qualitys.wav" class="no-select badge badge-theme-primary">{{ $t('tag__lossless') }}</span>
-                  <span v-else-if="item.meta._qualitys['320k']" class="no-select badge badge-theme-secondary">{{ $t('tag__high_quality') }}</span>
-                  <span v-if="sourceTag" class="no-select badge badge-theme-tertiary">{{ item.source }}</span>
+                  <common-track-badges :song="item" :show-source="sourceTag" />
+                  <common-love-btn :song="item" hover-only style="margin-left: auto;" />
                 </div>
-                <div class="list-item-cell" style="flex: 0 0 24%;"><ArtistLinks :singer="item.singer" :source="item.source" /></div>
-                <div class="list-item-cell" style="flex: 0 0 27%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
+                <div class="list-item-cell" style="flex: 0 0 25%;"><ArtistLinks :singer="item.singer" :source="item.source" /></div>
+                <div class="list-item-cell" style="flex: 0 0 28%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
                 <div class="list-item-cell" style="flex: 0 0 10%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
               </div>
             </template>
@@ -145,6 +141,10 @@ export default {
       default: '',
     },
     checkApiSource: {
+      type: Boolean,
+      default: false,
+    },
+    customPlay: {
       type: Boolean,
       default: false,
     },

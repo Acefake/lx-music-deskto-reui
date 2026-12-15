@@ -28,7 +28,6 @@ app.on('ready', () => {
       })
   })
   global.lx.event_app.on('desktop_lyric_window_created', (win) => {
-    openDevTools(win.webContents)
     installExtension(VUEJS_DEVTOOLS, { session: win.webContents.session })
       .then((name: string) => {
         console.log(`[lyric window] Added Extension:  ${name}`)

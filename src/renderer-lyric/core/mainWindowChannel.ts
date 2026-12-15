@@ -1,6 +1,6 @@
 import { onProvideMainWindowChannel } from '@lyric/utils/ipc'
 import { onBeforeUnmount } from '@common/utils/vueTools'
-import { setMusicInfo, setIsPlay } from '../store/action'
+import { setMusicInfo, setIsPlay, setIsLoved } from '../store/action'
 import { pause, play, setLyric, setLyricOffset, setPlaybackRate, stop } from './lyric'
 import { lyrics } from '@lyric/store/lyric'
 
@@ -20,7 +20,9 @@ const handleDesktopLyricMessage = (event: LX.DesktopLyric.LyricActions) => {
         singer: event.data.singer,
         name: event.data.name,
         album: event.data.album,
+        pic: event.data.pic,
       })
+      setIsLoved(event.data.isLoved)
       lyrics.lyric = event.data.lrc ?? ''
       lyrics.tlyric = event.data.tlrc
       lyrics.rlyric = event.data.rlrc
@@ -61,6 +63,12 @@ const handleDesktopLyricMessage = (event: LX.DesktopLyric.LyricActions) => {
     case 'set_stop':
       setIsPlay(false)
       stop()
+      break
+    case 'set_pic':
+      setMusicInfo({ pic: event.data })
+      break
+    case 'set_love':
+      setIsLoved(event.data)
       break
     default:
       for (const listener of listeners) {
@@ -108,4 +116,24 @@ export const getAnalyserDataArray = () => {
 
 export const getStatus = () => {
   sendDesktopLyricInfo('get_status')
+}
+
+export const sendPlayPrev = () => {
+  sendDesktopLyricInfo('play_prev')
+}
+
+export const sendTogglePlay = () => {
+  sendDesktopLyricInfo('toggle_play')
+}
+
+export const sendPlayNext = () => {
+  sendDesktopLyricInfo('play_next')
+}
+
+export const sendToggleLove = () => {
+  sendDesktopLyricInfo('toggle_love')
+}
+
+export const sendFocusMain = () => {
+  sendDesktopLyricInfo('focus_main')
 }

@@ -1,11 +1,12 @@
 import Lyric from '@common/utils/lyric-font-player'
 import { getAnalyser, getCurrentTime as getPlayerCurrentTime } from '@renderer/plugins/player'
 import { lyric, setLines, setOffset, setTempOffset, setText } from '@renderer/store/player/lyric'
-import { isPlay, musicInfo } from '@renderer/store/player/state'
+import { isPlay, musicInfo, playMusicInfo } from '@renderer/store/player/state'
 import { setStatusText } from '@renderer/store/player/action'
-import { markRawList } from '@common/utils/vueTools'
+import { markRawList, watch } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
-import { onNewDesktopLyricProcess } from '@renderer/utils/ipc'
+import { focusWindow, onNewDesktopLyricProcess } from '@renderer/utils/ipc'
+import { isLoved, toggleLove } from '@renderer/core/loveList'
 
 const getCurrentTime = () => {
   return getPlayerCurrentTime() * 1000
@@ -57,7 +58,8 @@ const handleDesktopLyricMessage = (action: LX.DesktopLyric.WinMainActions) => {
           tlrc: musicInfo.tlrc,
           rlrc: musicInfo.rlrc,
           lxlrc: musicInfo.lxlrc,
-          // pic: musicInfo.pic,
+          pic: musicInfo.pic,
+          isLoved: isLoved(playMusicInfo.musicInfo),
           isPlay: isPlay.value,
           line: lyric.line,
           played_time: getCurrentTime(),
@@ -77,11 +79,32 @@ const handleDesktopLyricMessage = (action: LX.DesktopLyric.WinMainActions) => {
     case 'get_analyser_data_array':
       analyserTools.sendDataArray()
       break
+    case 'play_prev':
+      void import('@renderer/core/player').then(({ playPrev }) => { void playPrev() })
+      break
+    case 'toggle_play':
+      void import('@renderer/core/player').then(({ togglePlay }) => { togglePlay() })
+      break
+    case 'play_next':
+      void import('@renderer/core/player').then(({ playNext }) => { void playNext() })
+      break
+    case 'toggle_love':
+      void toggleLove(playMusicInfo.musicInfo)
+      break
+    case 'focus_main':
+      focusWindow()
+      break
     default:
       break
   }
 }
 export const init = () => {
+  watch(() => musicInfo.pic, (pic) => {
+    sendDesktopLyricInfo({ action: 'set_pic', data: pic })
+  })
+  watch(() => isLoved(playMusicInfo.musicInfo), (loved) => {
+    sendDesktopLyricInfo({ action: 'set_love', data: loved })
+  })
   lrc = new Lyric({
     shadowContent: false,
     onPlay(line, text) {
@@ -234,7 +257,8 @@ export const sendInfo = () => {
       tlrc: musicInfo.tlrc,
       rlrc: musicInfo.rlrc,
       lxlrc: musicInfo.lxlrc,
-      // pic: musicInfo.pic,
+      pic: musicInfo.pic,
+      isLoved: isLoved(playMusicInfo.musicInfo),
       isPlay: isPlay.value,
       line: lyric.line,
       played_time: getCurrentTime(),

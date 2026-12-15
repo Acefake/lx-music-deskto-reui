@@ -13,12 +13,12 @@ export default () => {
     handleMouseEnter()
   }
   const handleMouseEnter = () => {
-    if (isMouseEnter.value) return
+    if (setting['desktopLyric.taskbarMode'] || isMouseEnter.value) return
     isMouseEnter.value = true
     sendMouseEnterLeave(true)
   }
   const handleMouseLeave = () => {
-    if (!isMouseEnter.value) return
+    if (setting['desktopLyric.taskbarMode'] || !isMouseEnter.value) return
     isMouseEnter.value = false
     sendMouseEnterLeave(false)
   }

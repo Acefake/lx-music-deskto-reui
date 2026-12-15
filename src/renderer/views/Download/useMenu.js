@@ -55,11 +55,13 @@ export default ({
         name: t('list__file'),
         action: 'file',
         hide: !itemMenuControl.file,
+        divider: true,
       },
       {
         name: t('list__add_to'),
         action: 'addTo',
         disabled: !itemMenuControl.addTo,
+        divider: !itemMenuControl.file,
       },
       {
         name: t('list__source_detail'),
@@ -75,6 +77,7 @@ export default ({
         name: t('list__remove'),
         action: 'remove',
         hide: !itemMenuControl.remove,
+        divider: true,
       },
     ]
   })

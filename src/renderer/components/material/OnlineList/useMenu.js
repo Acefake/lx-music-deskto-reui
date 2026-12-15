@@ -50,6 +50,7 @@ export default ({
         name: t('list__search'),
         action: 'search',
         disabled: !itemMenuControl.search,
+        divider: true,
       },
       {
         name: t('list__add_to'),
@@ -65,6 +66,7 @@ export default ({
         name: t('list__dislike'),
         action: 'dislike',
         disabled: !itemMenuControl.dislike,
+        divider: true,
       },
     ]
   })
@@ -73,14 +75,14 @@ export default ({
     itemMenuControl.sourceDetail = !!musicSdk[musicInfo.source]?.getMusicDetailPageUrl
     // this.listMenu.itemMenuControl.play =
     //   this.listMenu.itemMenuControl.playLater =
-    itemMenuControl.download = assertApiSupport(musicInfo.source)
+    itemMenuControl.download = assertApiSupport(musicInfo.source) && musicInfo.source != 'local'
 
     itemMenuControl.dislike = !hasDislike(musicInfo)
 
     if (props.checkApiSource) {
       itemMenuControl.playLater =
       itemMenuControl.play =
-        itemMenuControl.download
+        assertApiSupport(musicInfo.source)
     }
 
     menuLocation.x = event.pageX

@@ -244,11 +244,16 @@ type TryQualityType = typeof TRY_QUALITYS_LIST[number]
 const canProbeQuality = (source: LX.OnlineSource) => apiSource.value == 'temp' && (source == 'wy' || source == 'kw')
 export const getPlayQuality = (highQuality: LX.Quality, musicInfo: LX.Music.MusicInfoOnline): LX.Quality => {
   let type: LX.Quality = '128k'
-  if (TRY_QUALITYS_LIST.includes(highQuality as TryQualityType)) {
-    let list = qualityList.value[musicInfo.source]
-
+  let list = qualityList.value[musicInfo.source]
+  if (list?.includes(highQuality) && (highQuality == '128k' || canProbeQuality(musicInfo.source) || musicInfo.meta._qualitys[highQuality])) {
+    return highQuality
+  }
+  const startIndex = TRY_QUALITYS_LIST.includes(highQuality as TryQualityType)
+    ? TRY_QUALITYS_LIST.indexOf(highQuality as TryQualityType)
+    : (highQuality == '128k' ? -1 : 0)
+  if (startIndex >= 0) {
     let t = TRY_QUALITYS_LIST
-      .slice(TRY_QUALITYS_LIST.indexOf(highQuality as TryQualityType))
+      .slice(startIndex)
       .find(q => (canProbeQuality(musicInfo.source) || musicInfo.meta._qualitys[q]) && list?.includes(q))
 
     if (t) type = t

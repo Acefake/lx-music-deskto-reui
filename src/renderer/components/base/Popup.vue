@@ -116,21 +116,17 @@ onBeforeUnmount(() => {
 
 .popup {
   position: absolute;
-  // top: -100%;
-  // width: 645px;
-  // left: 8px;
-  // margin-top: 12px;
   max-width: 98%;
   .glass-panel();
+  border-radius: 14px;
   opacity: 0;
-  transform: scale(.8);
+  transform: scale(.92);
   transform-origin: 50% 0 0;
-  transition: .16s ease;
+  transition: .16s cubic-bezier(.2, .9, .3, 1);
   transition-property: transform, opacity;
   max-height: 250px;
   z-index: 10;
   pointer-events: none;
-  filter: drop-shadow(0px 0px 3px rgba(0, 0, 0, .12));
   display: flex;
 
   &:before {

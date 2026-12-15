@@ -56,65 +56,76 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .list {
-  display: flex;
+  display: inline-flex;
   flex-flow: row nowrap;
-  font-size: 12px;
-  gap: 25px;
-  padding: 0 15px;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 12.5px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: @radius-pill;
+  background: var(--glass-surface, var(--color-primary-alpha-900));
+  background: color-mix(in srgb, var(--panel-glass, var(--color-content-background)) 58%, transparent);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    inset 0 0 0 1Px var(--divider-color, rgba(128, 128, 128, .15)),
+    inset 0 1Px 0 rgba(255, 255, 255, .14),
+    0 4px 16px rgba(0, 0, 0, .06);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   &.left {
     justify-content: flex-start;
   }
   &.center {
+    margin-left: auto;
+    margin-right: auto;
     justify-content: center;
   }
   &.right {
+    margin-left: auto;
     justify-content: flex-end;
   }
 }
+
 .listItem {
   display: block;
-  // padding: 5px 15px;
+  flex: none;
+  border-radius: @radius-pill;
+  color: var(--color-font);
+  opacity: .72;
   cursor: pointer;
-  transition: color @transition-normal;
+  white-space: nowrap;
+  transition: background-color .18s ease, color .18s ease, opacity .18s ease, box-shadow .18s ease;
 
-
-  &:hover {
-    color: var(--color-primary);
+  &:hover:not(.active) {
+    opacity: 1;
+    background: color-mix(in srgb, var(--color-font) 7%, transparent);
   }
 
-
   &.active {
-    color: var(--color-primary);
+    opacity: 1;
+    color: var(--moss-action, var(--color-primary));
+    font-weight: 600;
     cursor: default;
-
-    >.label {
-      &:after {
-        // background-color: var(--color-primary);
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+    background: var(--rail-selected, var(--color-primary-alpha-800));
+    background: color-mix(in srgb, var(--panel-glass, var(--color-content-background)) 88%, var(--color-font) 8%);
+    box-shadow:
+      inset 0 1Px 0 rgba(255, 255, 255, .24),
+      inset 0 0 0 1Px var(--divider-color, rgba(128, 128, 128, .14)),
+      0 2px 8px rgba(0, 0, 0, .1);
   }
 }
 
 .label {
   display: block;
   position: relative;
-  padding: 8px 0;
-  &:after {
-    .mixin-after();
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 2px;
-    border-radius: @radius-pill;
-    background-color: transparent;
-    transform: translateY(-4px);
-    opacity: 0;
-    background-color: var(--color-primary-alpha-300);
-    transition: @transition-fast;
-    transition-property: transform, opacity;
-  }
+  padding: 5px 13px;
+  line-height: 1.3;
 }
 </style>

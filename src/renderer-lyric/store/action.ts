@@ -1,4 +1,4 @@
-import { setting, musicInfo, isPlay } from './state'
+import { setting, musicInfo, isPlay, isLoved } from './state'
 import { updateSetting as saveSetting } from '@lyric/utils/ipc'
 
 export const initSetting = (newSetting: LX.DesktopLyric.Config) => {
@@ -31,4 +31,8 @@ export const setMusicInfo = (_musicInfo: Partial<typeof musicInfo>) => {
 
 export const setIsPlay = (_status: boolean) => {
   isPlay.value = _status
+}
+
+export const setIsLoved = (_loved: boolean) => {
+  isLoved.value = _loved
 }

@@ -5,8 +5,6 @@ import musicSdk from '@renderer/utils/musicSdk'
 import { addLocalFile } from './actions'
 
 export default ({
-  emit,
-
   handleRename,
   handleDuplicateList,
   handleSortList,
@@ -52,6 +50,7 @@ export default ({
         name: t('lists__select_local_file'),
         action: 'local_file',
         disabled: !menuControl.local_file,
+        divider: true,
       },
       {
         name: t('lists__sync'),
@@ -67,6 +66,7 @@ export default ({
         name: t('lists__import'),
         action: 'import',
         disabled: !menuControl.export,
+        divider: true,
       },
       {
         name: t('lists__export'),
@@ -77,6 +77,7 @@ export default ({
         name: t('lists__remove'),
         action: 'remove',
         disabled: !menuControl.remove,
+        divider: true,
       },
     ]
   })
@@ -115,11 +116,16 @@ export default ({
     // menuControl.sort = !!getList(this.getTargetListInfo(index)?.id).length
     menuControl.sourceDetail = assertSupportDetail(source, index)
 
-    menuLocation.x = event.pageX
-    menuLocation.y = event.pageY
+    if (event.detail === 0 && event.currentTarget?.getBoundingClientRect) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      menuLocation.x = rect.right
+      menuLocation.y = rect.bottom
+    } else {
+      menuLocation.x = event.pageX
+      menuLocation.y = event.pageY
+    }
 
     if (isShowMenu.value) return
-    emit('show-menu')
     nextTick(() => {
       isShowMenu.value = true
     })
@@ -151,6 +157,7 @@ export default ({
     hideMenu()
     if (!action) return
     const listInfo = getListInfo(index)
+    if (!listInfo) return
     switch (action.action) {
       case 'rename':
         handleRename(index)

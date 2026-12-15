@@ -59,6 +59,7 @@ export default ({
         name: t('list__add_to'),
         action: 'addTo',
         disabled: !itemMenuControl.addTo,
+        divider: true,
       },
       {
         name: t('list__move_to'),
@@ -79,6 +80,7 @@ export default ({
         name: t('list__copy_name'),
         action: 'copyName',
         disabled: !itemMenuControl.copyName,
+        divider: true,
       },
       {
         name: t('list__source_detail'),
@@ -94,6 +96,7 @@ export default ({
         name: t('list__dislike'),
         action: 'dislike',
         disabled: !itemMenuControl.dislike,
+        divider: true,
       },
       {
         name: t('list__remove'),

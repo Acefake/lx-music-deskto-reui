@@ -4,7 +4,7 @@
 
 YM Music 提供黑白玻璃主题、悬浮播放栏和黑胶唱片歌词页。默认优先播放最高可用音质，播放栏显示检测到的实际音质。
 
-[下载](https://github.com/Acefake/lx-music-deskto-reui/releases) · [问题反馈](https://github.com/Acefake/lx-music-deskto-reui/issues) · [音源说明](docs/music-sources.md)
+[下载](https://github.com/Acefake/lx-music-deskto-reui/releases) · [问题反馈](https://github.com/Acefake/lx-music-deskto-reui/issues) · [音源说明](docs/music-sources.md) · [Actions 打包与发版规范](docs/github-actions.md)
 
 ## 本地运行
 

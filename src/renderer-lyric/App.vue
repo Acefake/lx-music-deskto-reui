@@ -1,18 +1,21 @@
 <template>
-  <div id="container" :class="[{ lock: setting['desktopLyric.isLock'] }, { hide: isHide || isHoverHide }]">
+  <div id="container" :class="[{ lock: setting['desktopLyric.isLock'] }, { taskbar: setting['desktopLyric.taskbarMode'] }, { hide: !setting['desktopLyric.taskbarMode'] && (isHide || isHoverHide) }]">
     <div id="main">
-      <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
-        <div v-show="!setting['desktopLyric.isLock']" class="control-bar">
-          <layout-control-bar />
-        </div>
-      </transition>
-      <layout-lyric-vertical v-if="setting['desktopLyric.direction'] == 'vertical'" />
-      <layout-lyric-horizontal v-else />
-      <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
-        <common-audio-visualizer v-if="setting['desktopLyric.audioVisualization']" />
-      </transition>
+      <layout-lyric-taskbar v-if="setting['desktopLyric.taskbarMode']" />
+      <template v-else>
+        <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
+          <div v-show="!setting['desktopLyric.isLock']" class="control-bar">
+            <layout-control-bar />
+          </div>
+        </transition>
+        <layout-lyric-vertical v-if="setting['desktopLyric.direction'] == 'vertical'" />
+        <layout-lyric-horizontal v-else />
+        <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
+          <common-audio-visualizer v-if="setting['desktopLyric.audioVisualization']" />
+        </transition>
+      </template>
     </div>
-    <template v-if="isShowResize">
+    <template v-if="isShowResize && !setting['desktopLyric.taskbarMode']">
       <div class="resize resize-left" @mousedown.self="handleMouseDown('left', $event)" @touchstart.self="handleTouchDown('left', $event)" />
       <div class="resize resize-top" @mousedown.self="handleMouseDown('top', $event)" @touchstart.self="handleTouchDown('top', $event)" />
       <div class="resize resize-right" @mousedown.self="handleMouseDown('right', $event)" @touchstart.self="handleTouchDown('right', $event)" />
@@ -80,7 +83,7 @@ body {
   height: 100%;
   transition: opacity .3s ease;
   opacity: 1;
-  &.lock {
+  &.lock, &.taskbar {
     #main {
       background-color: transparent;
     }

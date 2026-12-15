@@ -1,7 +1,8 @@
 import path from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import { debounce, getPlatform, isLinux, isWin } from '@common/utils'
-import { initWindowSize, minHeight, minWidth } from './utils'
+import { getTaskbarBounds, initWindowSize, minHeight, minWidth } from './utils'
+import { refreshTaskbarMetrics } from './taskbarBounds'
 import { mainSend } from '@common/mainIpc'
 import { encodePath } from '@common/utils/electron'
 
@@ -22,6 +23,9 @@ const saveBoundsConfig = debounce((config: Partial<LX.AppSetting>) => {
 }, 500)
 
 const getWindowBoundsConfig = (bounds: Electron.Rectangle): Partial<LX.AppSetting> => {
+  if (global.lx.appSetting['desktopLyric.taskbarMode']) {
+    return isWayland ? {} : { 'desktopLyric.taskbarX': bounds.x }
+  }
   const config: Partial<LX.AppSetting> = {
     'desktopLyric.width': bounds.width,
     'desktopLyric.height': bounds.height,
@@ -50,7 +54,19 @@ const winEvent = () => {
   //   }
   // })
 
+  const handleDisplayChange = () => {
+    if (!browserWindow || !global.lx.appSetting['desktopLyric.taskbarMode']) return
+    setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+    refreshTaskbarMetrics(() => {
+      if (browserWindow && global.lx.appSetting['desktopLyric.taskbarMode']) {
+        setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+      }
+    })
+  }
+  screen.on('display-metrics-changed', handleDisplayChange)
+
   browserWindow.on('closed', () => {
+    screen.removeListener('display-metrics-changed', handleDisplayChange)
     browserWindow = null
   })
 
@@ -61,12 +77,23 @@ const winEvent = () => {
       saveBoundsConfig(getWindowBoundsConfig(browserWindow!.getBounds()))
     } else if (isWin) { // Linux 不允许将窗口设置出屏幕之外，MacOS未知，故只在Windows下执行强制设置
       // 非主动调整窗口触发的窗口位置变化将重置回设置值
-      browserWindow!.setBounds({
-        x: global.lx.appSetting['desktopLyric.x'] ?? 0,
-        y: global.lx.appSetting['desktopLyric.y'] ?? 0,
-        width: global.lx.appSetting['desktopLyric.width'],
-        height: global.lx.appSetting['desktopLyric.height'],
-      })
+      const current = browserWindow!.getBounds()
+      const target = global.lx.appSetting['desktopLyric.taskbarMode']
+        ? getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX'])
+        : {
+            x: global.lx.appSetting['desktopLyric.x'] ?? 0,
+            y: global.lx.appSetting['desktopLyric.y'] ?? 0,
+            width: global.lx.appSetting['desktopLyric.width'],
+            height: global.lx.appSetting['desktopLyric.height'],
+          }
+      if (
+        Math.abs(current.x - target.x) > 1 ||
+        Math.abs(current.y - target.y) > 1 ||
+        Math.abs(current.width - target.width) > 1 ||
+        Math.abs(current.height - target.height) > 1
+      ) {
+        setBounds(target)
+      }
     }
   })
 
@@ -91,17 +118,25 @@ const winEvent = () => {
     if (isWindowShown || browserWindow !== win) return
     isWindowShown = true
     showWindow()
-    if (global.lx.appSetting['desktopLyric.isLock']) {
-      browserWindow.setIgnoreMouseEvents(true, { forward: !isLinux && global.lx.appSetting['desktopLyric.isHoverHide'] })
+    if (global.lx.appSetting['desktopLyric.taskbarMode']) {
+      setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+      refreshTaskbarMetrics(() => {
+        if (browserWindow && global.lx.appSetting['desktopLyric.taskbarMode']) {
+          setBounds(getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX']))
+        }
+      })
+      browserWindow.setIgnoreMouseEvents(false)
+      browserWindow.setAlwaysOnTop(true, 'screen-saver')
+      alwaysOnTopTools.startLoop()
+    } else {
+      if (global.lx.appSetting['desktopLyric.isLock']) {
+        browserWindow.setIgnoreMouseEvents(true, { forward: !isLinux && global.lx.appSetting['desktopLyric.isHoverHide'] })
+      }
+      if (global.lx.appSetting['desktopLyric.isAlwaysOnTop'] && global.lx.appSetting['desktopLyric.isAlwaysOnTopLoop']) alwaysOnTopTools.startLoop()
     }
-    // linux下每次重开时貌似要重新设置置顶
-    // if (isLinux && global.lx.appSetting['desktopLyric.isAlwaysOnTop']) {
-    //   browserWindow!.setAlwaysOnTop(global.lx.appSetting['desktopLyric.isAlwaysOnTop'], 'screen-saver')
-    // }
-    if (global.lx.appSetting['desktopLyric.isAlwaysOnTop'] && global.lx.appSetting['desktopLyric.isAlwaysOnTopLoop']) alwaysOnTopTools.startLoop()
     browserWindow.blur()
     // Wayland 下 setAlwaysOnTop 不会被合成器采纳，窗口显示后再尝试提升一次
-    if (isWayland && global.lx.appSetting['desktopLyric.isAlwaysOnTop']) moveWindowTop()
+    if (isWayland && (global.lx.appSetting['desktopLyric.isAlwaysOnTop'] || global.lx.appSetting['desktopLyric.taskbarMode'])) moveWindowTop()
   }
   browserWindow.once('ready-to-show', showWindowHandle)
   if (isWayland) {
@@ -112,21 +147,26 @@ const winEvent = () => {
 export const createWindow = () => {
   closeWindow()
   if (!global.envParams.workAreaSize) return
+  const isTaskbarMode = global.lx.appSetting['desktopLyric.taskbarMode']
   let x = global.lx.appSetting['desktopLyric.x']
   let y = global.lx.appSetting['desktopLyric.y']
   let width = global.lx.appSetting['desktopLyric.width']
   let height = global.lx.appSetting['desktopLyric.height']
-  let isAlwaysOnTop = global.lx.appSetting['desktopLyric.isAlwaysOnTop']
-  // let isLockScreen = global.lx.appSetting['desktopLyric.isLockScreen']
-  let isShowTaskbar = global.lx.appSetting['desktopLyric.isShowTaskbar']
-  // let { width: screenWidth, height: screenHeight } = global.envParams.workAreaSize
-  const winSize = initWindowSize(x, y, width, height)
-  global.lx.event_app.update_config({
-    'desktopLyric.x': winSize.x,
-    'desktopLyric.y': winSize.y,
-    'desktopLyric.width': winSize.width,
-    'desktopLyric.height': winSize.height,
-  })
+  let isAlwaysOnTop = isTaskbarMode || global.lx.appSetting['desktopLyric.isAlwaysOnTop']
+  let isShowTaskbar = !isTaskbarMode && global.lx.appSetting['desktopLyric.isShowTaskbar']
+  const winSize = isTaskbarMode
+    ? getTaskbarBounds(global.lx.appSetting['desktopLyric.taskbarX'])
+    : initWindowSize(x, y, width, height)
+  if (isTaskbarMode) {
+    global.lx.event_app.update_config({ 'desktopLyric.taskbarX': winSize.x })
+  } else {
+    global.lx.event_app.update_config({
+      'desktopLyric.x': winSize.x,
+      'desktopLyric.y': winSize.y,
+      'desktopLyric.width': winSize.width,
+      'desktopLyric.height': winSize.height,
+    })
+  }
 
   const { shouldUseDarkColors, theme } = global.lx.theme
 
@@ -146,7 +186,7 @@ export const createWindow = () => {
     hasShadow: false,
     // enableRemoteModule: false,
     // icon: join(global.__static, isWin ? 'icons/256x256.ico' : 'icons/512x512.png'),
-    resizable: isWin,
+    resizable: isWin && !isTaskbarMode,
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -202,6 +242,13 @@ export const getBounds = (): Electron.Rectangle | null => {
 
 export const setBounds = (bounds: Electron.Rectangle) => {
   if (!browserWindow) return
+  const current = browserWindow.getBounds()
+  if (
+    current.x === bounds.x &&
+    current.y === bounds.y &&
+    current.width === bounds.width &&
+    current.height === bounds.height
+  ) return
   isWinBoundsUpdateing = true
   browserWindow.setBounds(bounds)
 }

@@ -321,6 +321,16 @@ declare global {
       'desktopLyric.enable': boolean
 
       /**
+       * 是否启用任务栏歌词模式
+       */
+      'desktopLyric.taskbarMode': boolean
+
+      /**
+       * 任务栏歌词窗口 X 坐标
+       */
+      'desktopLyric.taskbarX': number | null
+
+      /**
        * 是否锁定桌面歌词
        */
       'desktopLyric.isLock': boolean

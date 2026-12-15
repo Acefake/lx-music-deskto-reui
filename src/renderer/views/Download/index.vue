@@ -30,6 +30,7 @@
             <div class="list-item-cell auto name">
               <common-track-cover :song="item.metadata.musicInfo" @play="handlePlayMusic(index, true)" />
               <span class="select name" :aria-label="getName(item)">{{ getName(item) }}</span>
+              <common-love-btn :song="item" hover-only style="margin-left: auto;" />
             </div>
             <div class="list-item-cell" style="flex: 0 0 20%;">{{ item.progress }}%<span v-if="item.status == downloadStatus.RUN && item.speed"> - {{ item.speed }}/s</span></div>
             <div class="list-item-cell" style="flex: 0 0 22%;" :aria-label="item.statusText">{{ item.statusText }}</div>
@@ -249,6 +250,11 @@ export default {
       color: var(--color-button-font);
     }
   }
+}
+
+.header {
+  flex: none;
+  padding: 8px 15px 4px;
 }
 
 .content {

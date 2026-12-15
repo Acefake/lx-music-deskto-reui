@@ -17,14 +17,10 @@
       <router-link to="/artist" :class="{ [$style.active]: route.name == 'Artist' }" :title="$t('artist_nav')" :aria-label="$t('artist_nav')"><Mic2 /><span>{{ $t('artist_nav') }}</span></router-link>
       <small>{{ $t('reui_collection') }}</small>
       <router-link to="/explore?library=1" :class="{ [$style.active]: library }" :title="$t('moss_library')"><Library /><span>{{ $t('moss_library') }}</span></router-link>
-      <router-link :to="listLink(loveList)" :class="{ [$style.active]: listId == loveList.id }" :title="$t(loveList.name)"><Heart /><span>{{ $t(loveList.name) }}</span></router-link>
+      <router-link :to="listLink(loveList)" :class="{ [$style.active]: listId == loveList.id }" :title="$t(loveList.name)" @contextmenu.prevent="playlists?.openMenu($event, -1)"><Heart /><span>{{ $t(loveList.name) }}</span></router-link>
       <router-link to="/explore?recent=1" :class="{ [$style.active]: recent }" :title="$t('reui_recent')"><Clock3 /><span>{{ $t('reui_recent') }}</span></router-link>
       <router-link v-if="appSetting['download.enable']" to="/download" :class="{ [$style.active]: route.name == 'Download' }" :title="$t('download')"><Download /><span>{{ $t('download') }}</span></router-link>
-      <small>{{ $t('reui_lists') }}</small>
-      <router-link :to="listLink(defaultList)" :class="{ [$style.active]: listId == defaultList.id }" :title="$t(defaultList.name)"><ListMusic /><span>{{ $t(defaultList.name) }}</span></router-link>
-      <router-link v-for="list in userLists" :key="list.id" :title="list.name" :to="listLink(list)" :class="{ [$style.active]: listId == list.id }">
-        <ListMusic /><span>{{ list.name }}</span>
-      </router-link>
+      <MyList ref="playlists" :collapsed="collapsed" :list-id="listId" @expand="toggleRail" />
     </nav>
     <footer>
       <router-link to="/setting" :class="{ [$style.active]: route.name == 'Setting' }" :title="$t('setting')"><Settings /><span>{{ $t('setting') }}</span></router-link>
@@ -34,18 +30,20 @@
 </template>
 
 <script setup>
-import { PanelLeftClose, PanelLeftOpen, House, Compass, ChartNoAxesColumn, Mic2, Library, Heart, Clock3, ListMusic, Download, Settings, Sun, Moon } from '@lucide/vue'
+import { PanelLeftClose, PanelLeftOpen, House, Compass, ChartNoAxesColumn, Mic2, Library, Heart, Clock3, Download, Settings, Sun, Moon } from '@lucide/vue'
 import { computed, ref } from '@common/utils/vueTools'
 import { useRoute } from '@common/utils/vueRouter'
-import { defaultList, loveList, userLists } from '@renderer/store/list/state'
+import { loveList } from '@renderer/store/list/state'
 import { themeId } from '@renderer/store'
 import { appSetting, updateSetting } from '@renderer/store/setting'
 import { applyTheme } from '@renderer/store/utils'
 import brandNote from '@renderer/assets/images/ym-music/note.png'
 import wordmarkDark from '@renderer/assets/images/ym-music/word-dark.svg'
 import wordmarkLight from '@renderer/assets/images/ym-music/word-light.svg'
+import MyList from '@renderer/views/List/MyList/index.vue'
 import SearchInput from './SearchInput.vue'
 
+const playlists = ref(null)
 const route = useRoute()
 const collapsed = ref(localStorage.getItem('reui.sidebarCollapsed') == '1')
 const toggleLabel = computed(() => window.i18n.t(collapsed.value ? 'reui_expand' : 'reui_collapse'))

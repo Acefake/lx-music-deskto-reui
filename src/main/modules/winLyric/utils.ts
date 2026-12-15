@@ -1,6 +1,49 @@
+import { screen } from 'electron'
+import { isWin } from '@common/utils'
+import { getCachedTaskbarMetrics } from './taskbarBounds'
+
 // 设置窗口位置、大小
 export let minWidth = 38
 export let minHeight = 38
+export const taskbarDefaultWidth = 360
+
+export const getTaskbarBounds = (savedX?: number | null, width = taskbarDefaultWidth): Electron.Rectangle => {
+  const display = screen.getPrimaryDisplay()
+  const { bounds, workArea } = display
+  const metrics = getCachedTaskbarMetrics()
+
+  const bottomGap = (bounds.y + bounds.height) - (workArea.y + workArea.height)
+  const topGap = workArea.y - bounds.y
+  const hasBottomBar = bottomGap >= 30 && bottomGap <= 120
+  const hasTopBar = !hasBottomBar && topGap >= 30 && topGap <= 120
+  const rawHeight = metrics && metrics.trayBottom > metrics.trayTop
+    ? metrics.trayBottom - metrics.trayTop
+    : (hasBottomBar ? bottomGap : (hasTopBar ? topGap : 44))
+  const height = Math.max(minHeight, Math.min(60, rawHeight - 4))
+  const vOffset = Math.max(0, Math.floor((rawHeight - height) / 2))
+  const baseY = metrics && metrics.trayBottom > metrics.trayTop
+    ? metrics.trayTop
+    : hasBottomBar
+      ? workArea.y + workArea.height
+      : hasTopBar
+        ? bounds.y
+        : workArea.y + workArea.height - rawHeight
+  const y = Math.min(bounds.y + bounds.height - height, Math.max(bounds.y, baseY + vOffset))
+
+  const safeLeft = metrics ? metrics.safeLeft : workArea.x + 8
+  const safeRight = metrics
+    ? metrics.safeRight
+    : isWin
+      ? bounds.x + bounds.width - 260
+      : workArea.x + workArea.width - 16
+  const availWidth = Math.max(220, safeRight - safeLeft)
+  const w = Math.max(220, Math.min(availWidth, width))
+  const maxX = Math.max(safeLeft, safeRight - w)
+  const x = savedX == null
+    ? maxX
+    : Math.max(safeLeft, Math.min(maxX, savedX))
+  return { x, y, width: w, height }
+}
 
 
 // const updateBounds = (bounds: Bounds) => {
@@ -15,6 +58,9 @@ export let minHeight = 38
  * @returns
  */
 export const getLyricWindowBounds = (bounds: Electron.Rectangle, { x, y, w, h }: LX.DesktopLyric.NewBounds): Electron.Rectangle => {
+  if (global.lx.appSetting['desktopLyric.taskbarMode']) {
+    return getTaskbarBounds(bounds.x + x, bounds.width || taskbarDefaultWidth)
+  }
   if (w < minWidth) w = minWidth
   if (h < minHeight) h = minHeight
 
@@ -49,6 +95,7 @@ export const getLyricWindowBounds = (bounds: Electron.Rectangle, { x, y, w, h }:
 
 export const watchConfigKeys = [
   'desktopLyric.enable',
+  'desktopLyric.taskbarMode',
   'desktopLyric.isLock',
   'desktopLyric.isAlwaysOnTop',
   'desktopLyric.isAlwaysOnTopLoop',

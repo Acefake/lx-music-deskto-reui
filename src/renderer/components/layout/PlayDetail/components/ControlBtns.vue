@@ -14,6 +14,7 @@ div(:class="$style.footerLeftControlBtns")
   common-playback-rate-btn
   common-volume-btn
   common-toggle-play-mode-btn
+  common-love-btn(:song="playMusicInfo.musicInfo" :size="18" :class="[$style.footerLeftControlBtn, $style.loveBtn]")
   button(:class="$style.footerLeftControlBtn" :aria-label="$t('player__add_music_to')" @click="isShowAddMusicTo = true")
     ListPlus
   common-list-add-modal(v-model:show="isShowAddMusicTo" :music-info="playMusicInfo.musicInfo")
@@ -123,6 +124,7 @@ export default {
     cursor: pointer;
     padding: 0;
     svg { width: 20px; height: 20px; stroke-width: 1.8; opacity: .72; filter: none; }
+    &.loveBtn svg { width: 18px; height: 18px; opacity: 1; }
     &:hover { background: var(--color-primary-alpha-900); }
     &:hover svg, &.active svg { opacity: 1; }
     &.active { color: var(--moss-action); }

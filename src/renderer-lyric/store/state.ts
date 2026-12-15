@@ -2,6 +2,7 @@ import { ref, shallowReactive } from '@common/utils/vueTools'
 
 export const setting = shallowReactive<LX.DesktopLyric.Config>({
   'desktopLyric.enable': false,
+  'desktopLyric.taskbarMode': false,
   'desktopLyric.isLock': false,
   'desktopLyric.isAlwaysOnTop': false,
   'desktopLyric.isAlwaysOnTopLoop': false,
@@ -86,15 +87,18 @@ export const setting = shallowReactive<LX.DesktopLyric.Config>({
 
 // export const status = ref<Status>('stopped')
 export const isPlay = ref(false)
+export const isLoved = ref(false)
 
 export const musicInfo = shallowReactive<{
   id: string | null
   name: string
   singer: string
   album: string | null
+  pic: string | null
 }>({
   id: null,
   name: '^',
   singer: '^',
   album: null,
+  pic: null,
 })

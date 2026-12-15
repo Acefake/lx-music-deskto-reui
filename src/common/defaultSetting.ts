@@ -72,6 +72,8 @@ const defaultSetting: LX.AppSetting = {
   'playDetail.isDelayScroll': true,
 
   'desktopLyric.enable': false,
+  'desktopLyric.taskbarMode': false,
+  'desktopLyric.taskbarX': null,
   'desktopLyric.isLock': false,
   'desktopLyric.isAlwaysOnTop': false,
   'desktopLyric.isAlwaysOnTopLoop': false,
@@ -104,7 +106,7 @@ const defaultSetting: LX.AppSetting = {
   'desktopLyric.style.isFontWeightExtended': true,
 
   'list.isClickPlayList': false,
-  'list.isShowSource': true,
+  'list.isShowSource': false,
   'list.isSaveScrollLocation': true,
   'list.addMusicLocationType': 'top',
   'list.actionButtonsVisible': false,

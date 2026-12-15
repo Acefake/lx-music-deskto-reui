@@ -1,19 +1,28 @@
 <template>
-  <button ref="root" type="button" ignore-tip :class="[$style.cover, { [$style.current]: song.id == musicInfo.id }]" :aria-label="$t('player__play') + ' ' + song.name" @click.stop="$emit('play')" @dblclick.stop>
+  <button ref="root" type="button" ignore-tip :class="[$style.cover, { [$style.current]: current }]" :aria-current="current ? 'true' : undefined" :aria-label="$t('player__play') + ' ' + song.name" @click.stop="$emit('play')" @dblclick.stop>
     <Music2 :size="16" />
     <img v-if="src" :key="src" :src="src" alt="" draggable="false" decoding="async" @load="show" @error="hide">
+    <span v-if="current" :class="[$style.meter, { [$style.playing]: isPlay }]" aria-hidden="true">
+      <i v-for="n in 4" :key="n" data-playback-bar />
+    </span>
     <span :class="$style.overlay"><Play :size="15" fill="currentColor" /></span>
   </button>
 </template>
 
 <script setup>
 import { Music2, Play } from '@lucide/vue'
-import { ref, watch, onMounted, onBeforeUnmount } from '@common/utils/vueTools'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from '@common/utils/vueTools'
 import { getPicUrl } from '@renderer/core/music/online'
-import { musicInfo } from '@renderer/store/player/state'
+import { isPlay, musicInfo, playMusicInfo } from '@renderer/store/player/state'
 
 defineEmits(['play'])
 const props = defineProps({ song: { type: Object, required: true } })
+const playingId = computed(() => {
+  const active = playMusicInfo.musicInfo
+  if (active) return 'progress' in active ? active.metadata.musicInfo.id : active.id
+  return musicInfo.id
+})
+const current = computed(() => playingId.value != null && props.song.id == playingId.value)
 const root = ref(null)
 const visible = ref(false)
 const src = ref('')
@@ -24,7 +33,7 @@ onBeforeUnmount(() => { observer.disconnect() })
 const show = event => { event.target.style.opacity = '1' }
 const hide = event => { event.target.style.opacity = '0' }
 
-watch([visible, () => props.song, () => props.song.id == musicInfo.id ? musicInfo.pic : null], ([inView, song, playingCover], _, cleanup) => {
+watch([visible, () => props.song, () => current.value ? musicInfo.pic : null], ([inView, song, playingCover], _, cleanup) => {
   src.value = ''
   if (!inView) return
   const url = playingCover ?? song.meta.picUrl
@@ -65,17 +74,46 @@ button.cover {
   border: none;
   padding: 0;
   &.current { outline: 2px solid var(--moss-action); outline-offset: -2px; }
-  .overlay {
+  .overlay, .meter {
     display: grid;
     place-items: center;
     position: absolute;
     inset: 0;
     background: #0006;
     color: white;
-    opacity: 0;
+    pointer-events: none;
     transition: opacity .15s ease;
   }
-  &:hover .overlay, &:focus-visible .overlay, :global(.list-item:hover) & .overlay, :global(.track-row:hover) & .overlay { opacity: 1; }
+  .overlay { opacity: 0; }
+  .meter {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    background: #0008;
+    i {
+      width: 2px;
+      height: 14px;
+      border-radius: 1px;
+      background: currentColor;
+      animation: level .76s ease-in-out infinite alternate paused;
+      &:nth-child(2) { animation-delay: -.55s; }
+      &:nth-child(3) { animation-delay: -.3s; }
+      &:nth-child(4) { animation-delay: -.9s; }
+    }
+    &.playing i { animation-play-state: running; }
+  }
+  :global(.list-item:hover) &:not(.current) .overlay, :global(.track-row:hover) &:not(.current) .overlay { opacity: 1; }
+  &:hover, &:focus-visible {
+    .meter { opacity: 0; }
+    .overlay { opacity: 1; }
+  }
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+}
+@keyframes level {
+  from { transform: scaleY(.28); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.cover .meter.playing i { animation-play-state: paused; }
 }
 </style>

@@ -3,6 +3,8 @@ dt#desktop_lyric {{ $t('setting__desktop_lyric') }}
 dd
   .gap-top
     base-checkbox(id="setting_desktop_lyric_enable" :model-value="appSetting['desktopLyric.enable']" :label="$t('setting__desktop_lyric_enable')" @update:model-value="updateSetting({ 'desktopLyric.enable': $event })")
+  .gap-top
+    base-checkbox(id="setting_desktop_lyric_taskbar_mode" :model-value="appSetting['desktopLyric.taskbarMode']" :label="$t('setting__desktop_lyric_taskbar_mode')" @update:model-value="updateSetting($event ? { 'desktopLyric.enable': true, 'desktopLyric.taskbarMode': true } : { 'desktopLyric.taskbarMode': false })")
 template(v-if="appSetting['desktopLyric.enable']")
   dd
     .gap-top

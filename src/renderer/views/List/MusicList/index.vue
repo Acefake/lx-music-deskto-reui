@@ -32,9 +32,10 @@
           <div class="list-item-cell auto name" :aria-label="item.name">
             <common-track-cover :song="item" @play="handlePlayMusic(index, true)" />
             <span class="select name">{{ item.name }}</span>
-            <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
+            <common-track-badges :song="item" :show-source="isShowSource" />
+            <common-love-btn :song="item" hover-only style="margin-left: auto;" />
           </div>
-          <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.singer">{{ item.singer }}</span></div>
+          <div class="list-item-cell" style="flex: 0 0 22%;"><ArtistLinks :singer="item.singer" :source="item.source" /></div>
           <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
           <div class="list-item-cell" style="flex: 0 0 9%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
           <div class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
@@ -55,9 +56,10 @@
           <div class="list-item-cell auto name">
             <common-track-cover :song="item" @play="handlePlayMusic(index, true)" />
             <span class="select name" :aria-label="item.name">{{ item.name }}</span>
-            <span v-if="isShowSource" class="no-select label-source">{{ item.source }}</span>
+            <common-track-badges :song="item" :show-source="isShowSource" />
+            <common-love-btn :song="item" hover-only style="margin-left: auto;" />
           </div>
-          <div class="list-item-cell" style="flex: 0 0 25%;"><span class="select" :aria-label="item.singer">{{ item.singer }}</span></div>
+          <div class="list-item-cell" style="flex: 0 0 25%;"><ArtistLinks :singer="item.singer" :source="item.source" /></div>
           <div class="list-item-cell" style="flex: 0 0 28%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
           <div class="list-item-cell" style="flex: 0 0 10%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
         </div>
@@ -84,6 +86,7 @@
 </template>
 
 <script>
+import ArtistLinks from '@renderer/components/material/ArtistLinks.vue'
 import { clipboardWriteText } from '@common/utils/electron'
 import { assertApiSupport } from '@renderer/store/utils'
 import SearchList from './components/SearchList.vue'
@@ -104,6 +107,7 @@ import { appSetting } from '@renderer/store/setting'
 export default {
   name: 'MusicList',
   components: {
+    ArtistLinks,
     SearchList,
     MusicSortModal,
     MusicToggleModal,

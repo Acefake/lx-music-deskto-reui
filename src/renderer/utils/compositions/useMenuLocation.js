@@ -1,5 +1,6 @@
 import { onMounted, onBeforeUnmount, watch, reactive, ref } from '@common/utils/vueTools'
 
+let activeMenuCloser = null
 
 export default ({ visible, location, onHide }) => {
   const transition1 = 'transform, opacity'
@@ -15,13 +16,22 @@ export default ({ visible, location, onHide }) => {
     pointerEvents: 'none',
   })
 
+  const closeSelf = () => {
+    if (!show) return
+    if (menuStyles.transitionProperty != transition1) menuStyles.transitionProperty = transition1
+    onHide()
+  }
+
   const handleShow = () => {
+    if (activeMenuCloser && activeMenuCloser !== closeSelf) activeMenuCloser()
+    activeMenuCloser = closeSelf
     show = true
     menuStyles.opacity = 1
     menuStyles.transform = `scale(1) translate(${handleGetOffsetXY(location.value.x, location.value.y)})`
     menuStyles.pointerEvents = 'auto'
   }
   const handleHide = () => {
+    if (activeMenuCloser === closeSelf) activeMenuCloser = null
     menuStyles.opacity = 0
     menuStyles.transform = 'scale(.8, .7) translate(0, 0)'
     menuStyles.pointerEvents = 'none'
@@ -72,10 +82,13 @@ export default ({ visible, location, onHide }) => {
 
   onMounted(() => {
     document.addEventListener('click', handleDocumentClick)
+    document.addEventListener('contextmenu', handleDocumentClick)
   })
 
   onBeforeUnmount(() => {
+    if (activeMenuCloser === closeSelf) activeMenuCloser = null
     document.removeEventListener('click', handleDocumentClick)
+    document.removeEventListener('contextmenu', handleDocumentClick)
   })
 
   return {

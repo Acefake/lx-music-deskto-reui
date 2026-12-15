@@ -6,6 +6,8 @@ on:
 
 jobs:
   dispatch:
+    # 仅上游仓库向自己的版本服务发送通知。
+    if: github.repository == 'lyswhut/lx-music-desktop'
     runs-on: ubuntu-latest
     steps:
       - name: Repository Dispatch
