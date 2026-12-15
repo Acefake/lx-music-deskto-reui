@@ -133,7 +133,7 @@ export default {
   // cursor: pointer;
   width: 100%;
   height: 5px;
-  border-radius: 20px;
+  border-radius: @radius-pill;
   overflow: hidden;
   transition: @transition-normal;
   transition-property: background-color, opacity;

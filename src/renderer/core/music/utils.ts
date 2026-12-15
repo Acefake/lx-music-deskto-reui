@@ -1,4 +1,5 @@
-import { qualityList } from '@renderer/store'
+import { checkPublicAudio } from '@renderer/utils/musicSdk/public-api'
+import { qualityList, apiSource } from '@renderer/store'
 import { assertApiSupport } from '@renderer/store/utils'
 import musicSdk from '@renderer/utils/musicSdk'
 import {
@@ -156,6 +157,25 @@ export const getCachedLyricInfo = async(musicInfo: LX.Music.MusicInfo): Promise<
   return null
 }
 
+const requestAudio = async(music: LX.Music.MusicInfoOnline, target: LX.Quality, allowFallback: boolean) => {
+  const sdk = musicSdk[music.source]
+  const info = toOldMusicInfo(music)
+  const builtIn = apiSource.value == 'temp'
+  const levels: LX.Quality[] = [target]
+  if (allowFallback && builtIn && (music.source == 'kw' || music.source == 'wy')) {
+    if (target == 'flac') levels.push('320k')
+    if (target != '128k') levels.push('128k')
+  }
+  for (const level of levels) {
+    try {
+      return await sdk.getMusicUrl(info, level).promise
+    } catch (err: any) {
+      if (apiSource.value != 'temp' || err.message == requestMsg.cancelRequest || err.message == requestMsg.tooManyRequests || level == levels[levels.length - 1]) throw err
+    }
+  }
+  throw new Error(requestMsg.fail)
+}
+
 export const getOnlineOtherSourceMusicUrlByLocal = async(musicInfo: LX.Music.MusicInfoLocal, isRefresh: boolean): Promise<{
   url: string
   quality: LX.Quality
@@ -220,6 +240,8 @@ export const getOnlineOtherSourcePicByLocal = async(musicInfo: LX.Music.MusicInf
 
 export const TRY_QUALITYS_LIST = ['flac24bit', 'flac', '320k'] as const
 type TryQualityType = typeof TRY_QUALITYS_LIST[number]
+// Some search responses only advertise 128k even when the provider has FLAC.
+const canProbeQuality = (source: LX.OnlineSource) => apiSource.value == 'temp' && (source == 'wy' || source == 'kw')
 export const getPlayQuality = (highQuality: LX.Quality, musicInfo: LX.Music.MusicInfoOnline): LX.Quality => {
   let type: LX.Quality = '128k'
   if (TRY_QUALITYS_LIST.includes(highQuality as TryQualityType)) {
@@ -227,11 +249,18 @@ export const getPlayQuality = (highQuality: LX.Quality, musicInfo: LX.Music.Musi
 
     let t = TRY_QUALITYS_LIST
       .slice(TRY_QUALITYS_LIST.indexOf(highQuality as TryQualityType))
-      .find(q => musicInfo.meta._qualitys[q] && list?.includes(q))
+      .find(q => (canProbeQuality(musicInfo.source) || musicInfo.meta._qualitys[q]) && list?.includes(q))
 
     if (t) type = t
   }
   return type
+}
+
+export const getPlayableCache = async(musicInfo: LX.Music.MusicInfoOnline, quality: LX.Quality, refresh: boolean) => {
+  if (refresh) return null
+  const url = await getStoreMusicUrl(musicInfo, quality)
+  if (url && apiSource.value == 'temp' && !await checkPublicAudio(url, musicInfo.interval, quality)) return null
+  return url
 }
 
 export const getOnlineOtherSourceMusicUrl = async({ musicInfos, quality, onToggleSource, isRefresh, retryedSource = [] }: {
@@ -253,10 +282,10 @@ export const getOnlineOtherSourceMusicUrl = async({ musicInfos, quality, onToggl
   // eslint-disable-next-line no-cond-assign
   while (musicInfo = (musicInfos.shift()!)) {
     if (retryedSource.includes(musicInfo.source)) continue
-    retryedSource.push(musicInfo.source)
     if (!assertApiSupport(musicInfo.source)) continue
     itemQuality = quality ?? getPlayQuality(appSetting['player.playQuality'], musicInfo)
-    if (!musicInfo.meta._qualitys[itemQuality]) continue
+    if (!musicInfo.meta._qualitys[itemQuality] && !canProbeQuality(musicInfo.source)) continue
+    retryedSource.push(musicInfo.source)
 
     console.log('try toggle to: ', musicInfo.source, musicInfo.name, musicInfo.singer, musicInfo.interval)
     onToggleSource(musicInfo)
@@ -264,15 +293,10 @@ export const getOnlineOtherSourceMusicUrl = async({ musicInfos, quality, onToggl
   }
   if (!musicInfo || !itemQuality) throw new Error(window.i18n.t('toggle_source_failed'))
 
-  const cachedUrl = await getStoreMusicUrl(musicInfo, itemQuality)
-  if (cachedUrl && !isRefresh) return { url: cachedUrl, musicInfo, quality: itemQuality, isFromCache: true }
+  const cachedUrl = await getPlayableCache(musicInfo, itemQuality, isRefresh)
+  if (cachedUrl) return { url: cachedUrl, musicInfo, quality: itemQuality, isFromCache: true }
 
-  let reqPromise
-  try {
-    reqPromise = musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), itemQuality).promise
-  } catch (err: any) {
-    reqPromise = Promise.reject(err)
-  }
+  const reqPromise = requestAudio(musicInfo, itemQuality, quality == null)
   // retryedSource.includes(musicInfo.source)
   // eslint-disable-next-line @typescript-eslint/promise-function-async
   return reqPromise.then(({ url, type }: { url: string, type: LX.Quality }) => {
@@ -304,12 +328,7 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
   // console.log(musicInfo.source)
   const targetQuality = quality ?? getPlayQuality(appSetting['player.playQuality'], musicInfo)
 
-  let reqPromise
-  try {
-    reqPromise = musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), targetQuality).promise
-  } catch (err: any) {
-    reqPromise = Promise.reject(err)
-  }
+  const reqPromise = requestAudio(musicInfo, targetQuality, quality == null)
   return reqPromise.then(({ url, type }: { url: string, type: LX.Quality }) => {
     return { musicInfo, url, quality: type, isFromCache: false }
   }).catch(async(err: any) => {

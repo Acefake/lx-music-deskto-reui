@@ -2,30 +2,25 @@ import { setListUpdateTime } from '@renderer/utils/data'
 import { setFetchingListStatus, overwriteListMusics, setUpdateTime } from './action'
 import { getListDetailAll } from '@renderer/store/songList/action'
 import { getListDetailAll as getBoardListAll } from '@renderer/store/leaderboard/action'
+import { fetchingListStatus } from './state'
 import { dateFormat } from '@common/utils/common'
 
-const fetchList = async(id: string, source: LX.OnlineSource, sourceListId: string) => {
+export default async({ id, source, sourceListId }: LX.List.UserListInfo) => {
+  if (!source || !sourceListId || fetchingListStatus[id]) return
   setFetchingListStatus(id, true)
-
-  let promise
-  if (/^board__/.test(sourceListId)) {
-    const id = sourceListId.replace(/^board__/, '')
-    promise = id ? getBoardListAll(id, true) : Promise.reject(new Error('id not defined: ' + sourceListId))
-  } else {
-    promise = getListDetailAll(sourceListId, source, true)
-  }
-  return promise.finally(() => {
+  try {
+    const boardId = sourceListId.startsWith('board__') ? sourceListId.slice(7) : null
+    if (boardId === '') throw new Error('Missing chart ID')
+    const list = boardId
+      ? await getBoardListAll(boardId, true)
+      : await getListDetailAll(sourceListId, source, true)
+    // An empty provider response must not erase the local copy during auto-sync.
+    if (!list.length) throw new Error('Empty source list: ' + sourceListId)
+    await overwriteListMusics({ listId: id, musicInfos: list })
+    const now = Date.now()
+    await setListUpdateTime(id, now)
+    setUpdateTime(id, dateFormat(now))
+  } finally {
     setFetchingListStatus(id, false)
-  })
-}
-
-export default async(targetListInfo: LX.List.UserListInfo) => {
-  // console.log(targetListInfo)
-  if (!targetListInfo.source || !targetListInfo.sourceListId) return
-  const list = await fetchList(targetListInfo.id, targetListInfo.source, targetListInfo.sourceListId)
-  // console.log(list)
-  void overwriteListMusics({ listId: targetListInfo.id, musicInfos: list })
-  const now = Date.now()
-  void setListUpdateTime(targetListInfo.id, now)
-  setUpdateTime(targetListInfo.id, dateFormat(now))
+  }
 }

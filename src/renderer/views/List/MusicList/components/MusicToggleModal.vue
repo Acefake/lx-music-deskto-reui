@@ -5,7 +5,7 @@
       <div class="scroll" :class="$style.list">
         <template v-if="list.length">
           <div v-for="item in list" :key="item.id" :class="$style.listItem">
-            <!-- <div :class="$style.num">{{ index + 1 }}</div> -->
+            <common-track-cover :song="item" @play="handlePlay(item)" />
             <div :class="$style.textContent">
               <h3 :class="$style.text" :aria-label="`${item.name} - ${item.singer}`">{{ item.name }}</h3>
               <h3 v-if="item.meta.albumName" :class="[$style.text, $style.albumName]" :aria-label="item.meta.albumName">
@@ -27,7 +27,8 @@
           </div>
         </template>
         <div v-else :class="$style.noItem">
-          <p v-text="noItemLabel" />
+          <ListLoading v-if="loading" />
+          <p v-else v-text="noItemLabel" />
         </div>
       </div>
       <div :class="$style.footer">
@@ -63,6 +64,7 @@
 </template>
 
 <script>
+import ListLoading from '@renderer/components/material/ListLoading.vue'
 import { LIST_IDS } from '@common/constants'
 import { openUrl } from '@common/utils/electron'
 import { playNext } from '@renderer/core/player'
@@ -74,6 +76,7 @@ import musicSdk from '@renderer/utils/musicSdk'
 import { markRaw } from 'vue'
 
 export default {
+  components: { ListLoading },
   props: {
     show: {
       type: Boolean,
@@ -206,7 +209,7 @@ export default {
     display: flex;
     flex-flow: row nowrap;
     align-items: center;
-    border-radius: 4px;
+    border-radius: @form-radius;
 
     &:hover {
       background-color: var(--color-primary-background-hover);

@@ -1,10 +1,13 @@
 <template>
   <div id="container" class="view-container">
-    <layout-aside id="left" />
+    <PageAtmosphere />
+    <layout-toolbar id="toolbar" />
     <div id="right">
-      <layout-toolbar id="toolbar" />
+      <div class="transport">
+        <layout-play-bar id="player" />
+      </div>
+      <WindowControls v-if="!isMac" class="window-actions" />
       <layout-view id="view" />
-      <layout-play-bar id="player" />
     </div>
     <layout-icons />
     <layout-change-log-modal />
@@ -17,12 +20,25 @@
 </template>
 
 <script setup>
-import { onMounted } from '@common/utils/vueTools'
+import { isMac } from '@common/utils'
+import { onMounted, watch } from '@common/utils/vueTools'
 // import BubbleCursor from '@common/utils/effects/cursor-effects/bubbleCursor'
 // import '@common/utils/effects/snow.min'
 import useApp from '@renderer/core/useApp'
 
+import WindowControls from './components/layout/Toolbar/ControlBtns.vue'
+import PageAtmosphere from './components/layout/PageAtmosphere.vue'
+import { isPlay, playMusicInfo, recentTracks } from '@renderer/store/player/state'
+
 useApp()
+
+watch([isPlay, () => playMusicInfo.musicInfo], ([playing, track]) => {
+  if (!playing || !track) return
+  const index = recentTracks.findIndex(item => item.musicInfo.id == track.id)
+  if (index >= 0) recentTracks.splice(index, 1)
+  recentTracks.unshift({ ...playMusicInfo })
+  if (recentTracks.length > 60) recentTracks.pop()
+}, { immediate: true })
 
 onMounted(() => {
   document.getElementById('root').style.display = 'block'
@@ -69,61 +85,16 @@ body {
   box-sizing: border-box;
 }
 
-.disableAnimation * {
+.disableAnimation *:not([data-vinyl], [data-loading-bar]) {
   transition: none !important;
   animation: none !important;
 }
 
-.transparent {
-  background: transparent;
-  padding: @shadow-app;
-  // #waiting-mask {
-  //   border-radius: @radius-border;
-  //   left: @shadow-app;
-  //   right: @shadow-app;
-  //   top: @shadow-app;
-  //   bottom: @shadow-app;
-  // }
-  #body {
-    border-radius: @radius-border;
-  }
-  #root {
-    box-shadow: 0 0 @shadow-app rgba(0, 0, 0, 0.5);
-    border-radius: @radius-border;
-  }
-  // #container {
-    // border-radius: @radius-border;
-    // background-color: transparent;
-  // }
+:root {
+  --glass-blur: blur(24px) saturate(1.8);
+  --glass-rim: inset 0 0 0 1Px var(--divider-color);
+  --glass-shadow: var(--glass-rim), 0 10px 30px #00000059;
 }
-.disableTransparent {
-  background-color: var(--color-content-background);
-
-  &.linux #body {
-    border: 1px solid var(--color-primary-light-500);
-  }
-  &.windows:not(.windows-11, .fullscreen) #body {
-    border-top: 1px solid #aaa;
-  }
-
-  #right {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-
-  // #view { // 偏移5px距离解决非透明模式下右侧滚动条无法拖动的问题
-  //   margin-right: 5Px;
-  // }
-}
-.fullscreen {
-  background-color: var(--color-content-background);
-
-  #right {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-}
-
 #container {
   position: relative;
   display: flex;
@@ -147,6 +118,10 @@ body {
   overflow: hidden;
   box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.1);
 }
+// macOS 原生窗口按钮位于侧栏上方，折叠时也要给它们留出空间。
+html.mac:not(.fullscreen) #toolbar {
+  padding-top: 48px;
+}
 #toolbar, #player {
   flex: none;
 }
@@ -163,9 +138,61 @@ body {
 #root.show-modal > .view-container {
   opacity: .9;
 }
+#view.show-modal { z-index: 7; }
 #view.show-modal > .view-container {
   opacity: .2;
 }
 
+.transport {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  width: min(780px, calc(100% - 38px));
+  margin: 0 auto;
+  height: 56px;
+  border-radius: @radius-pill;
+  box-shadow: var(--glass-shadow);
+  z-index: 6;
+  &:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    --tint: var(--transport-surface, color-mix(in srgb, var(--glass-surface), var(--color-primary) 12%));
+    background: linear-gradient(175deg, #ffffff14, transparent 55%), color-mix(in srgb, var(--tint) 70%, transparent);
+    backdrop-filter: blur(36px) saturate(1.95);
+    box-shadow: inset 0 1Px 0 #ffffff38, inset 0 -1Px 0 #ffffff0d;
+  }
+}
+.window-actions { position: absolute; top: 0; right: 0; z-index: 3; }
+.transport #player { flex: 1; min-width: 0; }
+#right {
+  min-width: 0;
+  padding-top: 32px;
+  background: transparent;
+  box-shadow: none;
+  -webkit-app-region: drag;
+}
+#view .player-scroll {
+  @player-clearance: 82px;
+  scroll-padding-bottom: @player-clearance;
+  &::after {
+    content: '';
+    display: block;
+    flex: none;
+    height: @player-clearance;
+    pointer-events: none;
+  }
+}
+#view, .transport { -webkit-app-region: no-drag; }
+#container .main-play {
+  color: var(--moss-action, var(--color-primary));
+  svg { fill: currentColor; }
+}
+#right { position: relative; border-radius: 0; }
 </style>
 

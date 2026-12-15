@@ -169,7 +169,7 @@ export default {
     width: 3px;
     height: 100%;
     background-color: var(--color-primary-dark-200-alpha-700);
-    border-radius: 4px;
+    border-radius: @form-radius;
     transform: translateX(-100%);
     transition: transform @transition-fast;
   }

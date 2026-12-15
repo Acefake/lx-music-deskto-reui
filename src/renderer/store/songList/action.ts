@@ -17,13 +17,16 @@ import type {
   TagInfo,
 } from './state'
 
-const cache = new Map<string, any>()
+const cache = new Map<string, ListInfo>()
+const detailCache = new Map<string, Promise<ListDetailInfo>>()
 
 export const setTags = (tagInfo: TagInfo, source: LX.OnlineSource) => {
   tags[source] = markRaw(tagInfo)
 }
 
+let listInfoVersion = 0
 export const clearList = () => {
+  listInfoVersion++
   listInfo.list = []
   listInfo.total = 0
   listInfo.noItemLabel = ''
@@ -41,7 +44,7 @@ export const setList = (result: ListInfo, tagId: string, sortId: string, page: n
   listInfo.tagId = tagId
   listInfo.sortId = sortId
   if (result.list.length) listInfo.noItemLabel = ''
-  else if (page == 1) listInfo.noItemLabel = window.i18n.t('no_item')
+  else listInfo.noItemLabel = window.i18n.t('no_item')
 }
 export const setListDetail = (result: ListDetailInfo, id: string, page: number) => {
   listDetailInfo.list = markRaw([...result.list])
@@ -53,7 +56,7 @@ export const setListDetail = (result: ListDetailInfo, id: string, page: number) 
   listDetailInfo.page = page
   listDetailInfo.info = markRaw({ ...result.info })
   if (result.list.length) listDetailInfo.noItemLabel = ''
-  else if (page == 1) listDetailInfo.noItemLabel = window.i18n.t('no_item')
+  else listDetailInfo.noItemLabel = window.i18n.t('no_item')
 }
 
 export const setSelectListInfo = (info: ListInfoItem) => {
@@ -65,7 +68,9 @@ export const setSelectListInfo = (info: ListInfoItem) => {
   selectListInfo.play_count = info.play_count
   selectListInfo.source = info.source
 }
+let listDetailInfoVersion = 0
 export const clearListDetail = () => {
+  listDetailInfoVersion++
   listDetailInfo.list = []
   listDetailInfo.id = ''
   listDetailInfo.source = 'kw'
@@ -98,26 +103,24 @@ export const getAndSetList = async(source: LX.OnlineSource, tabId: string, sortI
   // console.log(sortId)
   let key = `slist__${source}__${sortId}__${tabId}__${page}`
   // if (state.list.list.length && state.list.key == key) return
-  if (!isRefresh) {
-    if (listInfo.key == key && listInfo.list.length) return
-    if (cache.has(key)) {
-      listInfo.key = key
-      setList(cache.get(key), tabId, sortId, page)
-      return
-    }
-  }
-  listInfo.noItemLabel = window.i18n.t('list__loading')
+  if (!isRefresh && listInfo.key == key && listInfo.list.length) return
+  const version = ++listInfoVersion
   listInfo.key = key
-  // clearList()
+  if (!isRefresh && cache.has(key)) {
+    setList(cache.get(key)!, tabId, sortId, page)
+    return
+  }
+  listInfo.list = []
+  listInfo.noItemLabel = window.i18n.t('list__loading')
   return musicSdk[source]?.songList.getList(sortId, tabId, page).then((result: ListInfo) => {
+    if (version != listInfoVersion) return
     cache.set(key, result)
-    if (key != listInfo.key) return
     setList(result, tabId, sortId, page)
   }).catch((error: any) => {
+    if (version != listInfoVersion) return
     clearList()
     listInfo.noItemLabel = window.i18n.t('list__load_failed')
     console.log(error)
-    throw error
   })
 }
 
@@ -129,14 +132,21 @@ export const getAndSetList = async(source: LX.OnlineSource, tabId: string, sortI
  * @returns
  */
 export const getListDetail = async(id: string, source: LX.OnlineSource, page: number, isRefresh = false): Promise<ListDetailInfo> => {
-  let key = `sdetail__${source}__${id}__${page}`
-  if (!isRefresh && cache.has(key)) return cache.get(key)
+  const key = `sdetail__${source}__${id}__${page}`
+  const cached = detailCache.get(key)
+  if (!isRefresh && cached) return cached
 
-  return musicSdk[source]?.songList.getListDetail(id, page).then((result: ListDetailInfo) => {
+  const task: Promise<ListDetailInfo> = musicSdk[source]?.songList?.getListDetail(id, page).then((result: ListDetailInfo) => {
     result.list = markRawList(deduplicationList(result.list.map(m => toNewMusicInfo(m)) as LX.Music.MusicInfoOnline[]))
-    cache.set(key, result)
     return result
-  })
+  }) ?? Promise.reject(new Error('Source not found: ' + source))
+  detailCache.set(key, task)
+  try {
+    return await task
+  } catch (error) {
+    if (detailCache.get(key) === task) detailCache.delete(key)
+    throw error
+  }
 }
 
 /**
@@ -147,33 +157,18 @@ export const getListDetail = async(id: string, source: LX.OnlineSource, page: nu
  * @returns
  */
 export const getListDetailAll = async(id: string, source: LX.OnlineSource, isRefresh = false): Promise<LX.Music.MusicInfoOnline[]> => {
-  // console.log(source, id)
-  // eslint-disable-next-line @typescript-eslint/promise-function-async
-  const loadData = (id: string, page: number): Promise<ListDetailInfo> => {
-    let key = `sdetail__${source}__${id}__${page}`
-    if (isRefresh && cache.has(key)) cache.delete(key)
-    return cache.has(key)
-      ? Promise.resolve(cache.get(key))
-      : musicSdk[source]?.songList.getListDetail(id, page).then((result: ListDetailInfo) => {
-        result.list = markRawList(deduplicationList(result.list.map(m => toNewMusicInfo(m)) as LX.Music.MusicInfoOnline[]))
-        cache.set(key, result)
-        return result
-      }) ?? Promise.reject(new Error('source not found' + source))
+  const first = await getListDetail(id, source, 1, isRefresh)
+  const tracks = [...first.list]
+  if (isRefresh && (!tracks.length || !Number.isSafeInteger(Number(first.total)) || Number(first.total) < 1)) throw new Error('Invalid first page')
+  if (!Number(first.total)) return tracks
+  const pages = Math.ceil(first.total / first.limit)
+  if (!Number.isSafeInteger(pages) || pages < 1) throw new Error('Invalid page count')
+  for (let page = 2; page <= pages; page++) {
+    const result = await getListDetail(id, source, page, isRefresh)
+    if (isRefresh && !result.list.length) throw new Error('Empty page: ' + page)
+    tracks.push(...result.list)
   }
-  // eslint-disable-next-line @typescript-eslint/promise-function-async
-  return loadData(id, 1).then((result: ListDetailInfo) => {
-    if (result.total <= result.limit) return result.list
-
-    let maxPage = Math.ceil(result.total / result.limit)
-    // eslint-disable-next-line @typescript-eslint/promise-function-async
-    const loadDetail = (loadPage = 2): Promise<ListDetailInfo['list']> => {
-      return loadPage == maxPage
-        ? loadData(id, loadPage).then((result: ListDetailInfo) => result.list)
-        // eslint-disable-next-line @typescript-eslint/promise-function-async
-        : loadData(id, loadPage).then((result1: ListDetailInfo) => loadDetail(++loadPage).then((result2: ListDetailInfo['list']) => [...result1.list, ...result2]))
-    }
-    return loadDetail().then(result2 => [...result.list, ...result2])
-  }).then((list: ListDetailInfo['list']) => deduplicationList(list))
+  return deduplicationList(tracks)
 }
 
 
@@ -189,17 +184,19 @@ export const getAndSetListDetail = async(id: string, source: LX.OnlineSource, pa
 
   if (!isRefresh && listDetailInfo.key == key && listDetailInfo.list.length) return
 
+  const version = ++listDetailInfoVersion
+  listDetailInfo.list = []
   listDetailInfo.key = key
   listDetailInfo.noItemLabel = window.i18n.t('list__loading')
 
   return getListDetail(id, source, page, isRefresh).then((result: ListDetailInfo) => {
-    if (key != listDetailInfo.key) return
+    if (version != listDetailInfoVersion) return
     setListDetail(result, id, page)
   }).catch((error: any) => {
+    if (version != listDetailInfoVersion) return
     clearListDetail()
     listDetailInfo.noItemLabel = window.i18n.t('list__load_failed')
     console.log(error)
-    throw error
   })
 }
 

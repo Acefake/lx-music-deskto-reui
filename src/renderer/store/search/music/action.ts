@@ -1,9 +1,9 @@
-import { markRaw } from '@common/utils/vueTools'
+import { markRaw, markRawList } from '@common/utils/vueTools'
 import music from '@renderer/utils/musicSdk'
 import { deduplicationList, toNewMusicInfo } from '@renderer/utils'
-import { sortInsert, similar } from '@common/utils/common'
+import { createSearchHistory, mergeSearch, searchSources } from '../aggregate'
 
-import { sources, maxPages, listInfos } from './state'
+import { listInfos } from './state'
 
 interface SearchResult {
   list: LX.Music.MusicInfo[]
@@ -14,49 +14,19 @@ interface SearchResult {
 }
 
 
-/**
- * 按搜索关键词重新排序列表
- * @param list 歌曲列表
- * @param keyword 搜索关键词
- * @returns 排序后的列表
- */
-const handleSortList = (list: LX.Music.MusicInfo[], keyword: string) => {
-  let arr: any[] = []
-  for (const item of list) {
-    sortInsert(arr, {
-      num: similar(keyword, `${item.name} ${item.singer}`),
-      data: item,
-    })
-  }
-  return arr.map(item => item.data).reverse()
-}
-
-
+const requests = new Map<string, symbol>()
+const history = createSearchHistory()
 const setLists = (results: SearchResult[], page: number, text: string): LX.Music.MusicInfo[] => {
-  let pages = []
-  let totals = []
-  let limit = 0
-  let list = []
-  for (const source of results) {
-    maxPages[source.source] = source.allPage
-    limit = Math.max(source.limit, limit)
-    if (source.allPage < page) continue
-    list.push(...source.list)
-    pages.push(source.allPage)
-    totals.push(source.total)
-  }
-  list = deduplicationList(list.map(s => markRaw(toNewMusicInfo(s))))
-  let listInfo = listInfos.all
-  listInfo.maxPage = Math.max(0, ...pages)
-  const total = Math.max(0, ...totals)
-  if (page == 1 || (total && list.length)) listInfo.total = total
-  else listInfo.total = limit * page
-  // listInfo.limit = limit
-  listInfo.page = page
-  listInfo.list = handleSortList(list, text)
-  if (text && !list.length && page == 1) listInfo.noItemLabel = window.i18n.t('no_item')
-  else listInfo.noItemLabel = ''
-  return listInfo.list
+  const info = listInfos.all
+  const previousTotal = history.text == text && page > 1 ? info.total : 0
+  const list: LX.Music.MusicInfo[] = mergeSearch(results, 'musicSearch', text, page, history)
+  info.page = page
+  info.list = markRawList(list)
+  info.total = Math.max(previousTotal, (page - 1) * info.limit + 1, ...results.map(result => Number(result.total) || 0))
+  info.maxPage = Math.ceil(info.total / info.limit)
+  info.noItemLabel = ''
+  if (!list.length) info.noItemLabel = window.i18n.t(results.length ? 'no_item' : 'list__load_failed')
+  return info.list
 }
 
 const setList = (datas: SearchResult, page: number, text: string): LX.Music.MusicInfo[] => {
@@ -68,14 +38,16 @@ const setList = (datas: SearchResult, page: number, text: string): LX.Music.Musi
   listInfo.maxPage = datas.allPage
   listInfo.page = page
   listInfo.limit = datas.limit
-  if (text && !datas.list.length && page == 1) listInfo.noItemLabel = window.i18n.t('no_item')
+  if (text && !datas.list.length) listInfo.noItemLabel = window.i18n.t('no_item')
   else listInfo.noItemLabel = ''
   return listInfo.list
 }
 
 export const resetListInfo = (sourceId: LX.OnlineSource | 'all'): [] => {
   let listInfo = listInfos[sourceId]
+  requests.delete(sourceId)
   if (!listInfo) return []
+  listInfo.key = null
   listInfo.list = []
   listInfo.page = 0
   listInfo.maxPage = 0
@@ -86,42 +58,33 @@ export const resetListInfo = (sourceId: LX.OnlineSource | 'all'): [] => {
 
 export const search = async(text: string, page: number, sourceId: LX.OnlineSource | 'all'): Promise<LX.Music.MusicInfo[]> => {
   const listInfo = listInfos[sourceId]
-  if (!text) return resetListInfo(sourceId)
+  if (!text) {
+    if (sourceId == 'all') history.pages.clear()
+    return resetListInfo(sourceId)
+  }
   const key = `${page}__${text}`
-  if (sourceId == 'all') {
-    listInfo!.noItemLabel = window.i18n.t('list__loading')
-    listInfo!.key = key
-    let task = []
-    for (const source of sources) {
-      if (source == 'all') continue
-      task.push((music[source]?.musicSearch.search(text, page, listInfos.all.limit) ?? Promise.reject(new Error('source not found: ' + source))).catch((error: any) => {
-        console.log(error)
-        return {
-          allPage: 1,
-          limit: 30,
-          list: [],
-          source,
-          total: 0,
-        }
-      }))
-    }
-    return Promise.all(task).then((results: SearchResult[]) => {
-      if (key != listInfo!.key) return []
+  if (!listInfo) return []
+  if (listInfo.key == key && listInfo.list.length) return listInfo.list
+
+  const request = Symbol(key)
+  requests.set(sourceId, request)
+  listInfo.key = key
+  listInfo.list = []
+  listInfo.noItemLabel = window.i18n.t('list__loading')
+  try {
+    if (sourceId == 'all') {
+      const results: SearchResult[] = await searchSources('musicSearch', text, page, listInfo.limit)
+      if (requests.get(sourceId) != request) return []
       return setLists(results, page, text)
-    })
-  } else {
-    if (listInfo?.key == key && listInfo?.list.length) return listInfo?.list
-    listInfo!.noItemLabel = window.i18n.t('list__loading')
-    listInfo!.key = key
-    return music[sourceId].musicSearch.search(text, page, listInfo!.limit).then((data: SearchResult) => {
-      if (key != listInfo!.key) return []
-      return setList(data, page, text)
-    }).catch((error: any) => {
-      resetListInfo(sourceId)
-      listInfo!.noItemLabel = window.i18n.t('list__load_failed')
-      console.log(error)
-      throw error
-    })
+    }
+    const data: SearchResult = await music[sourceId].musicSearch.search(text, page, listInfo.limit)
+    if (requests.get(sourceId) != request) return []
+    return setList(data, page, text)
+  } catch (error) {
+    if (requests.get(sourceId) != request) return []
+    resetListInfo(sourceId)
+    listInfo.noItemLabel = window.i18n.t('list__load_failed')
+    console.warn(error)
+    return []
   }
 }
-

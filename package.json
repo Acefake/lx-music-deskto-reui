@@ -1,6 +1,6 @@
 {
   "name": "lx-music-desktop",
-  "version": "2.12.7",
+  "version": "1.0.0",
   "description": "一个免费的音乐查找助手",
   "main": "./dist/main.js",
   "scripts": {
@@ -76,21 +76,21 @@
   },
   "macLanguagesInfoPlistStrings": {
     "en": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "YM Music",
+      "CFBundleName": "YM Music"
     },
     "zh_CN": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "YM Music",
+      "CFBundleName": "YM Music"
     },
     "zh_TW": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "YM Music",
+      "CFBundleName": "YM Music"
     }
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lyswhut/lx-music-desktop.git"
+    "url": "git+https://github.com/Acefake/lx-music-deskto-reui.git"
   },
   "keywords": [
     "music-player",
@@ -103,9 +103,9 @@
   },
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/lyswhut/lx-music-desktop/issues"
+    "url": "https://github.com/Acefake/lx-music-deskto-reui/issues"
   },
-  "homepage": "https://github.com/lyswhut/lx-music-desktop#readme",
+  "homepage": "https://github.com/Acefake/lx-music-deskto-reui#readme",
   "devDependencies": {
     "@tsconfig/recommended": "^1.0.14",
     "@types/better-sqlite3": "^7.6.13",
@@ -166,6 +166,7 @@
     "webpack-merge": "6.0.1"
   },
   "dependencies": {
+    "@lucide/vue": "^1.91.0",
     "@simonwep/pickr": "1.10.3",
     "better-sqlite3": "^13.2.0",
     "bufferutil": "^4.2.0",

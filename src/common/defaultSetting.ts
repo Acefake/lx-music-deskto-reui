@@ -7,15 +7,15 @@ const isWin = process.platform == 'win32'
 const defaultSetting: LX.AppSetting = {
   version: '2.1.0',
 
-  'common.windowSizeId': 3,
+  'common.windowSizeId': 2,
   'common.fontSize': 16,
   'common.startInFullscreen': false,
   'common.langId': null,
   'common.apiSource': 'temp',
-  'common.sourceNameType': 'alias',
+  'common.sourceNameType': 'real',
   'common.font': '',
-  'common.isShowAnimation': true,
-  'common.randomAnimate': true,
+  'common.isShowAnimation': false,
+  'common.randomAnimate': false,
   'common.isAgreePact': false,
   'common.controlBtnPosition': isMac ? 'left' : 'right',
   'common.playBarProgressStyle': 'mini',
@@ -25,7 +25,7 @@ const defaultSetting: LX.AppSetting = {
 
   'player.startupAutoPlay': false,
   'player.togglePlayMethod': 'listLoop',
-  'player.playQuality': '128k',
+  'player.playQuality': 'flac24bit',
   'player.isShowTaskProgess': true,
   'player.isShowStatusBarLyric': false,
   'player.volume': 1,
@@ -137,7 +137,7 @@ const defaultSetting: LX.AppSetting = {
 
   'tray.enable': false,
   // 'tray.isToTray': false,
-  'tray.themeId': 0,
+  'tray.themeId': isMac ? 0 : 1,
 
   'sync.mode': 'server',
   'sync.enable': false,
@@ -150,9 +150,9 @@ const defaultSetting: LX.AppSetting = {
   'openAPI.bindLan': false,
 
   // 'theme.id': 'blue_plus',
-  'theme.id': 'green',
-  'theme.lightId': 'green',
-  'theme.darkId': 'black',
+  'theme.id': 'moss',
+  'theme.lightId': 'paper',
+  'theme.darkId': 'moss',
 
   'odc.isAutoClearSearchInput': false,
   'odc.isAutoClearSearchList': false,
@@ -162,7 +162,6 @@ const defaultSetting: LX.AppSetting = {
 
 // 使用新年皮肤
 if (new Date().getMonth() < 2) {
-  defaultSetting['theme.id'] = 'happy_new_year'
   defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 57, 71, 1)'
 }
 

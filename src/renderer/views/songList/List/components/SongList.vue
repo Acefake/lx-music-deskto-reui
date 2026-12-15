@@ -1,9 +1,10 @@
 <template>
   <div :class="$style.container">
-    <div v-show="!props.listInfo.noItemLabel" ref="dom_list_ref" :class="$style.listContent" class="scroll">
+    <div v-show="!props.listInfo.noItemLabel" ref="dom_list_ref" :class="$style.listContent" class="scroll player-scroll">
       <ul>
-        <li v-for="item in props.listInfo.list" :key="item.id" :class="$style.item" @click="toDetail(item)">
-          <div :class="$style.image">
+        <li v-for="item in props.listInfo.list" :key="item.source + item.id" :class="$style.item" @click="toDetail(item)">
+          <div class="cover-art" :class="$style.image">
+            <common-playlist-play :item="item" />
             <img :class="$style.img" loading="lazy" decoding="async" :src="item.img">
           </div>
           <div :class="$style.desc">
@@ -19,7 +20,6 @@
             </div>
           </div>
         </li>
-        <li v-for="(i, index) in 6" :key="index" :class="$style.item" style="margin-bottom: 0;height: 0;" />
       </ul>
       <div :class="$style.pagination">
         <material-pagination :count="props.listInfo.total" :limit="props.listInfo.limit" :page="props.listInfo.page" @btn-click="togglePage" />
@@ -27,13 +27,15 @@
     </div>
     <transition enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
       <div v-show="props.listInfo.noItemLabel" :class="$style.noitem">
-        <p v-text="props.listInfo.noItemLabel" />
+        <ListLoading v-if="props.listInfo.noItemLabel == $t('list__loading')" />
+        <p v-else v-text="props.listInfo.noItemLabel" />
       </div>
     </transition>
   </div>
 </template>
 
 <script setup lang="ts">
+import ListLoading from '@renderer/components/material/ListLoading.vue'
 import { ref } from '@common/utils/vueTools'
 import type { ListInfo, ListInfoItem } from '@renderer/store/songList/state'
 import { useRoute, useRouter } from '@common/utils/vueRouter'
@@ -109,32 +111,28 @@ defineExpose({
   padding: 15px 15px 0;
 
   ul {
-    display: flex;
-    flex-flow: row wrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 18px;
+    flex: none;
   }
 }
 .item {
-  max-width: 360px;
-  width: 32%;
+  min-width: 0;
   box-sizing: border-box;
   display: flex;
-  // flex-flow: column nowrap;
-  // padding: 10px;
-  margin-bottom: 20px;
+  flex-direction: column;
   cursor: pointer;
-  transition: opacity @transition-normal;
-  &:hover {
-    opacity: .7;
-  }
+  &:hover .img { filter: brightness(.75); }
 }
 .image {
+  position: relative;
   flex: none;
-  width: 40%;
+  width: 100%;
   display: flex;
   background-position: center;
   background-size: cover;
-  border-radius: 4px;
+  border-radius: @radius-border;
   overflow: hidden;
   opacity: .9;
   aspect-ratio: 1 / 1;
@@ -142,6 +140,7 @@ defineExpose({
   box-shadow: 0 0 2px 0 rgba(0,0,0,.2);
 }
 .img {
+  transition: filter .18s ease;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -149,7 +148,7 @@ defineExpose({
 
 .desc {
   flex: auto;
-  padding: 2px 15px 2px 7px;
+  padding: 10px 3px;
   overflow: hidden;
   h4 {
     font-size: 14px;

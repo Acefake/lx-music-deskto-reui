@@ -1,8 +1,9 @@
 import { app, BrowserWindow, dialog, session } from 'electron'
 import path from 'node:path'
 import { createTaskBarButtons, getWindowSizeInfo } from './utils'
-import { getOSVersion, getPlatform, isLinux, isMac, isWin } from '@common/utils'
+import { getOSVersion, getPlatform, isMac, isWin } from '@common/utils'
 import { getProxy, openDevTools as handleOpenDevTools } from '@main/utils'
+import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 import { mainSend } from '@common/mainIpc'
 import { sendFocus, sendTaskbarButtonClick } from './rendererEvent'
 import { encodePath } from '@common/utils/electron'
@@ -45,18 +46,20 @@ const winEvent = () => {
   })
   browserWindow.on('leave-full-screen', () => {
     global.lx.event_app.main_window_fullscreen(false)
-
-    // macOS needs here to set resizable to false after exiting full screen
-    if (isMac) {
-      if (browserWindow?.resizable) {
-        browserWindow.setResizable(false)
-      }
-    }
   })
 
   // https://github.com/electron/electron/issues/48859
   let isWindowShown = false
   const win = browserWindow
+  if (isMac) {
+    const syncFullscreen = () => {
+      mainSend(win, WIN_MAIN_RENDERER_EVENT_NAME.fullscreen, win.isFullScreen())
+    }
+    win.on('enter-full-screen', syncFullscreen)
+    win.on('leave-full-screen', syncFullscreen)
+    global.lx.event_app.on('main_window_inited', syncFullscreen)
+    win.once('closed', () => { global.lx.event_app.off('main_window_inited', syncFullscreen) })
+  }
   const showWindowHandle = () => {
     if (isWindowShown || browserWindow !== win) return
     isWindowShown = true
@@ -98,16 +101,16 @@ export const createWindow = () => {
   const options: Electron.BrowserWindowConstructorOptions = {
     height: windowSizeInfo.height,
     useContentSize: true,
+    icon: path.join(global.staticPath, 'images/ym-music.png'),
+    ...(isMac
+      ? { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 16, y: 18 } }
+      : { frame: false }),
     width: windowSizeInfo.width,
-    frame: false,
-    transparent: !global.envParams.cmdParams.dt,
-    hasShadow: global.envParams.cmdParams.dt,
-    // enableRemoteModule: false,
-    // icon: join(global.__static, isWin ? 'icons/256x256.ico' : 'icons/512x512.png'),
-    resizable: false,
-    maximizable: false,
-    fullscreenable: true,
-    roundedCorners: global.envParams.cmdParams.dt,
+    minWidth: getWindowSizeInfo(0).width,
+    minHeight: getWindowSizeInfo(0).height,
+    autoHideMenuBar: true,
+    backgroundColor: theme.colors['--color-primary-light-1000'],
+    fullscreen: global.lx.appSetting['common.startInFullscreen'],
     show: false,
     webPreferences: {
       session: ses,
@@ -121,15 +124,10 @@ export const createWindow = () => {
       spellcheck: false, // 禁用拼写检查器
     },
   }
-  if (global.envParams.cmdParams.dt) options.backgroundColor = theme.colors['--color-primary-light-1000']
-  if (global.lx.appSetting['common.startInFullscreen']) {
-    options.fullscreen = true
-    if (isLinux) options.resizable = true
-  }
   browserWindow = new BrowserWindow(options)
 
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9080' : `file://${path.join(encodePath(__dirname), 'index.html')}`
-  void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=${global.envParams.cmdParams.dt}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
+  void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=true&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
 
   winEvent()
 
@@ -229,7 +227,8 @@ export const hideWindow = () => {
 }
 export const setWindowBounds = (options: Partial<Electron.Rectangle>) => {
   if (!browserWindow) return
-  browserWindow.setBounds(options)
+  if (browserWindow.isMaximized()) browserWindow.unmaximize()
+  browserWindow.setContentBounds({ ...browserWindow.getContentBounds(), ...options })
 }
 export const setProgressBar = (progress: number, options?: Electron.ProgressBarOptions) => {
   if (!browserWindow) return
@@ -250,21 +249,7 @@ export const toggleDevTools = () => {
 
 export const setFullScreen = (isFullscreen: boolean): boolean => {
   if (!browserWindow) return false
-  // https://github.com/any-listen/any-listen/issues/190
-  // in electron ^41.2.0, windows -dt mode need to set resizable to true before setting full screen
-  if (!!global.envParams.cmdParams.dt || isLinux) {
-    // linux 需要先设置为可调整窗口大小才能全屏
-    if (isFullscreen) {
-      browserWindow.setResizable(isFullscreen)
-      browserWindow.setFullScreen(isFullscreen)
-    } else {
-      browserWindow.setFullScreen(isFullscreen)
-      // windows/linux need to set resizable to true after exiting full screen
-      if (!isMac) browserWindow.setResizable(isFullscreen)
-    }
-  } else {
-    browserWindow.setFullScreen(isFullscreen)
-  }
+  browserWindow.setFullScreen(isFullscreen)
   return isFullscreen
 }
 

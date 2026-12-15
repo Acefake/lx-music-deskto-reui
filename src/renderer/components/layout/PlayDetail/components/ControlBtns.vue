@@ -1,31 +1,27 @@
 <template lang="pug">
 div(:class="$style.footerLeftControlBtns")
-  button(:class="[$style.footerLeftControlBtn, $style.lrcBtn]" :aria-label="toggleDesktopLyricBtnTitle" @click="toggleDesktopLyric" @contextmenu="toggleLockDesktopLyric")
-    svg(v-show="appSetting['desktopLyric.enable']" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="125%" viewBox="0 0 512 512" space="preserve")
-      use(xlink:href="#icon-desktop-lyric-on")
-    svg(v-show="!appSetting['desktopLyric.enable']" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="125%" viewBox="0 0 512 512" space="preserve")
-      use(xlink:href="#icon-desktop-lyric-off")
+  slot
+  button(:class="[$style.footerLeftControlBtn, { [$style.active]: appSetting['desktopLyric.enable'] }]" :aria-label="toggleDesktopLyricBtnTitle" @click="toggleDesktopLyric" @contextmenu="toggleLockDesktopLyric")
+    Captions(v-if="appSetting['desktopLyric.enable']")
+    CaptionsOff(v-else)
   button(:class="[$style.footerLeftControlBtn, { [$style.active]: appSetting['player.audioVisualization'] }]" :aria-label="$t('audio_visualization')" @click="toggleAudioVisualization")
-    svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="95%" viewBox="0 0 24 24" space="preserve")
-      use(xlink:href="#icon-audio-wave")
+    AudioLines
   button(:class="[$style.footerLeftControlBtn, { [$style.active]: isShowLrcSelectContent }]" :aria-label="$t('lyric__select')" @click="toggleVisibleLrc")
-    svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="95%" viewBox="0 0 24 24" space="preserve")
-      use(xlink:href="#icon-text")
+    TextAlignStart
   button(:class="[$style.footerLeftControlBtn, {[$style.active]: isShowPlayComment}]" :aria-label="$t('comment__show')" @click="toggleVisibleComment")
-    svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="95%" viewBox="0 0 24 24" space="preserve")
-      use(xlink:href="#icon-comment")
+    MessageSquare
   common-sound-effect-btn
   common-playback-rate-btn
   common-volume-btn
   common-toggle-play-mode-btn
   button(:class="$style.footerLeftControlBtn" :aria-label="$t('player__add_music_to')" @click="isShowAddMusicTo = true")
-    svg(version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" space="preserve")
-      use(xlink:href="#icon-add-2")
+    ListPlus
   common-list-add-modal(v-model:show="isShowAddMusicTo" :music-info="playMusicInfo.musicInfo")
 
 </template>
 
 <script>
+import { Captions, CaptionsOff, AudioLines, TextAlignStart, MessageSquare, ListPlus } from '@lucide/vue'
 import { ref } from '@common/utils/vueTools'
 import { useI18n } from '@renderer/plugins/i18n'
 
@@ -46,6 +42,7 @@ import { setMediaDeviceId } from '@renderer/plugins/player'
 import { appSetting, saveMediaDeviceId, setEnableAudioVisualization } from '@renderer/store/setting'
 
 export default {
+  components: { Captions, CaptionsOff, AudioLines, TextAlignStart, MessageSquare, ListPlus },
   setup() {
     const t = useI18n()
     // const setting = useRefGetter('setting')
@@ -113,39 +110,23 @@ export default {
   flex-flow: row nowrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-
-  button {
-    width: 20px;
+  gap: 6px;
+  > button, > div > button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
     color: var(--color-font);
-  }
-
-  .footerLeftControlBtn {
-    // width: 18px;
-    // height: 18px;
-    opacity: .5;
-    cursor: pointer;
-    transition: opacity @transition-normal;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
+    border-radius: 8px;
     border: none;
+    background: transparent;
+    cursor: pointer;
     padding: 0;
-
-    &:hover {
-      opacity: .9;
-    }
-
-    &.active {
-      color: var(--color-primary);
-      opacity: .8;
-    }
+    svg { width: 20px; height: 20px; stroke-width: 1.8; opacity: .72; filter: none; }
+    &:hover { background: var(--color-primary-alpha-900); }
+    &:hover svg, &.active svg { opacity: 1; }
+    &.active { color: var(--moss-action); }
   }
-
-  .lrcBtn {
-    width: 20px;
-  }
+  .footerLeftControlBtn { flex: none; }
 }
-
 </style>

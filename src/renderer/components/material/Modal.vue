@@ -6,10 +6,8 @@
           <transition :enter-active-class="inClass" :leave-active-class="outClass" @after-enter="$emit('after-enter', $event)" @after-leave="handleAfterLeave">
             <div v-show="showContent" :class="$style.content" :style="contentStyle" @click.stop>
               <header :class="$style.header">
-                <button v-if="closeBtn" type="button" @click="close">
-                  <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 212.982 212.982" space="preserve">
-                    <use xlink:href="#icon-delete" />
-                  </svg>
+                <button v-if="closeBtn" type="button" :aria-label="$t('close')" @click="close">
+                  <X :size="16" />
                 </button>
               </header>
               <slot />
@@ -22,12 +20,14 @@
 </template>
 
 <script>
+import { X } from '@lucide/vue'
 import { getRandom } from '@common/utils/common'
 import { nextTick } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
 
 let modalCount = 0
 export default {
+  components: { X },
   props: {
     show: {
       type: Boolean,
@@ -252,7 +252,8 @@ export default {
   // will-change: transform;
 
   &.filter {
-    backdrop-filter: grayscale(70%);
+    background: rgba(0, 0, 0, .45);
+    backdrop-filter: blur(5px);
   }
 
   // &:before {
@@ -269,8 +270,7 @@ export default {
 
 .content {
   position: relative;
-  border-radius: 4px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, .25);
+  .glass-panel();
   overflow: hidden;
   // max-height: 80%;
   // max-width: 76%;
@@ -279,30 +279,28 @@ export default {
   display: flex;
   flex-flow: column nowrap;
   z-index: 100;
-  background-color: var(--color-content-background);
 }
 
 .header {
   flex: none;
-  background-color: var(--color-primary-light-100-alpha-100);
+  padding: 6px 8px 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: 18px;
+  min-height: 8px;
 
   button {
     border: none;
     cursor: pointer;
-    padding: 4px 7px;
-    background-color: transparent;
-    color: var(--color-primary-dark-500-alpha-500);
+    padding: 5px;
+    border-radius: 50%;
+    background-color: var(--color-primary-alpha-900);
+    color: var(--color-font);
     outline: none;
     transition: background-color 0.2s ease;
     line-height: 0;
 
-    svg {
-      height: .7em;
-    }
+    svg { display: block; }
 
     &:hover {
       background-color: var(--color-primary-dark-100-alpha-600);

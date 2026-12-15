@@ -289,7 +289,7 @@ export default {
 .commentMain {
   flex: auto;
   background-color: var(--color-primary-light-400-alpha-700);
-  border-radius: 4px;
+  border-radius: @form-radius;
   display: flex;
   flex-direction: column;
 }

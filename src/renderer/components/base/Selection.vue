@@ -186,8 +186,7 @@ export default {
   transition: .25s ease;
   transition-property: transform, opacity;
   z-index: 10;
-  border-radius: @form-radius;
-  box-shadow: 0 0 4px rgba(0, 0, 0, .15);
+  .glass-panel();
   overflow: auto;
   max-height: 200px;
 }

@@ -1,14 +1,11 @@
 <template>
-  <ul ref="dom_lists_list" class="scroll" :class="$style.listsContent">
+  <ul ref="dom_lists_list" class="scroll player-scroll" :class="$style.listsContent">
     <li
       v-for="(item, index) in list"
       :key="item.id" :class="[$style.listsItem, { [$style.active]: item.id == boardId }, { [$style.clicked]: rightClickItemIndex == index }]"
-      :aria-label="item.name" @click="handleToggleList(item.id)" @contextmenu="handleRigthClick($event, index)"
+      :aria-label="item.name" :aria-selected="item.id == boardId" @click="handleToggleList(item.id)" @contextmenu="handleRigthClick($event, index)"
     >
       <span :class="$style.listsLabel">
-        <transition name="list-active">
-          <svg-icon v-if="item.id == boardId" name="angle-right-solid" :class="$style.activeIcon" />
-        </transition>
         {{ item.name }}
       </span>
     </li>
@@ -23,15 +20,13 @@
 </template>
 
 <script setup>
-import { watch, shallowReactive, ref } from '@common/utils/vueTools'
-import { getBoardsList, setBoard } from '@renderer/store/leaderboard/action'
-import { boards } from '@renderer/store/leaderboard/state'
+import { ref, toRef } from '@common/utils/vueTools'
 import useMenu from './useMenu'
 import { useRouter, useRoute } from '@common/utils/vueRouter'
 
 const props = defineProps({
-  source: {
-    type: String,
+  list: {
+    type: Array,
     required: true,
   },
   boardId: {
@@ -45,14 +40,13 @@ const emit = defineEmits(['show-menu'])
 const router = useRouter()
 const route = useRoute()
 
-const list = shallowReactive([])
+const list = toRef(props, 'list')
 const rightClickItemIndex = ref(-1)
 
 const handleToggleList = (id) => {
   void router.replace({
     path: route.path,
     query: {
-      source: props.source,
       boardId: id,
     },
   })
@@ -74,19 +68,9 @@ const handleMenuClick = (action) => {
   if (rightClickItemIndex.value < 0) return
   let index = rightClickItemIndex.value
   rightClickItemIndex.value = -1
-  menuClick(action, index, props.source)
+  menuClick(action, index, list.value[index].id.split('__')[0])
 }
 
-
-watch(() => props.source, async(source) => {
-  // const source = (await getLeaderboardSetting()).source as LX.OnlineSource
-  let boardList = boards[source]
-  if (boardList == null) setBoard(boardList = await getBoardsList(source), source)
-  list.splice(0, list.length, ...boardList.list)
-  if (!props.boardId && boardList.list.length) handleToggleList(boardList.list[0].id)
-}, {
-  immediate: true,
-})
 
 defineExpose({ hideMenu: handleMenuClick })
 
@@ -111,10 +95,7 @@ defineExpose({ hideMenu: handleMenuClick })
     background-color: var(--color-primary-background-hover);
     cursor: pointer;
   }
-  &.active {
-    // background-color:
-    color: var(--color-primary);
-  }
+  .sidebar-item();
   &.selected {
     background-color: var(--color-primary-font-active);
   }
@@ -131,12 +112,6 @@ defineExpose({ hideMenu: handleMenuClick })
       display: block;
     }
   }
-}
-.activeIcon {
-  height: .9em;
-  width: .9em;
-  margin-left: -0.45em;
-  vertical-align: -0.05em;
 }
 .listsLabel {
   display: block;

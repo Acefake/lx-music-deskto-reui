@@ -15,6 +15,7 @@ export const initSetting = (newSetting: LX.AppSetting) => {
 
 export const mergeSetting = (newSetting: Partial<LX.AppSetting>) => {
   for (const [key, value] of Object.entries(newSetting)) {
+    if (key == 'common.isShowAnimation' || key == 'common.randomAnimate') continue
     // @ts-expect-error
     appSetting[key] = value
   }

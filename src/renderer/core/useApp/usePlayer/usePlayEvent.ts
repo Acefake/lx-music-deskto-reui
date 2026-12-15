@@ -1,7 +1,7 @@
 import { onBeforeUnmount } from '@common/utils/vueTools'
 import { useI18n } from '@renderer/plugins/i18n'
 import { musicInfo, playMusicInfo } from '@renderer/store/player/state'
-import { setStop, isEmpty } from '@renderer/plugins/player'
+import { setStop, isEmpty, isPausedResource } from '@renderer/plugins/player'
 import { playNext, setMusicUrl } from '@renderer/core/player'
 import { setAllStatus } from '@renderer/store/player/action'
 import { appSetting } from '@renderer/store/setting'
@@ -58,12 +58,17 @@ export default () => {
   }
 
   const handleLoadstart = () => {
-    if (window.lx.isPlayedStop) return
+    if (window.lx.isPlayedStop || isPausedResource()) return
     if (appSetting['player.autoSkipOnError']) startLoadingTimeout()
     setAllStatus(t('player__loading'))
   }
 
   const handleLoadeddata = () => {
+    if (isPausedResource()) {
+      clearLoadingTimeout()
+      setAllStatus('')
+      return
+    }
     setAllStatus(t('player__loading'))
   }
 

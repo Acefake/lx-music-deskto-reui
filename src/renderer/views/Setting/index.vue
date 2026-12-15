@@ -1,46 +1,25 @@
 <template>
   <div :class="$style.main">
-    <div class="scroll" :class="$style.toc">
-      <ul :class="$style.tocList" role="toolbar">
+    <div class="scroll player-scroll" :class="$style.toc">
+      <ul :class="$style.tocList" role="tablist">
         <li v-for="h2 in tocList" :key="h2.id" :class="$style.tocListItem" role="presentation">
-          <h2
-            :class="[$style.tocH2, {[$style.active]: avtiveComponentName == h2.id }]"
-            role="tab" :aria-selected="avtiveComponentName == h2.id"
+          <button
+            type="button"
+            :class="[$style.tocH2, {[$style.active]: activeTab == h2.id }]"
+            role="tab" :aria-selected="activeTab == h2.id"
             :aria-label="h2.title" ignore-tip @click="toggleTab(h2.id)"
           >
-            <transition name="list-active">
-              <svg-icon v-if="avtiveComponentName == h2.id" name="angle-right-solid" :class="$style.activeIcon" />
-            </transition>
+            <component :is="icons[h2.id]" :size="17" />
             {{ h2.title }}
-          </h2>
-          <!-- <ul v-if="h2.children.length" :class="$style.tocList">
-            <li v-for="h3 in h2.children" :key="h3.id" :class="$style.tocSubListItem">
-              <h3 :class="[$style.tocH3, toc.activeId == h3.id ? $style.active : null]" :aria-label="h3.title">
-                <a :href="'#' + h3.id" @click.stop="toc.activeId = h3.id">{{ h3.title }}</a>
-              </h3>
-            </li>
-          </ul> -->
+          </button>
+
         </li>
       </ul>
     </div>
-    <div ref="dom_content_ref" class="scroll" :class="$style.setting">
+    <div ref="dom_content_ref" class="scroll player-scroll" :class="$style.setting">
       <dl>
-        <component :is="avtiveComponentName" />
-        <!-- <SettingBasic />
-        <SettingPlay />
-        <SettingPlayDetail />
-        <SettingDesktopLyric />
-        <SettingSearch />
-        <SettingList />
-        <SettingDownload />
-        <SettingSync />
-        <SettingHotKey />
-        <SettingNetwork />
-        <SettingOdc />
-        <SettingBackup />
-        <SettingOther />
-        <SettingUpdate />
-        <SettingAbout /> -->
+        <component :is="section" v-for="section in sections" :key="section" />
+
       </dl>
     </div>
   </div>
@@ -48,7 +27,7 @@
 
 <script>
 import { ref, computed, nextTick } from '@common/utils/vueTools'
-// import { currentStting } from './setting'
+import { SlidersHorizontal, CirclePlay, Captions, Library, Keyboard, Database, Info } from '@lucide/vue'
 import { useI18n } from '@renderer/plugins/i18n'
 import { useRoute } from '@common/utils/vueRouter'
 
@@ -63,7 +42,8 @@ import SettingSync from './components/SettingSync/index.vue'
 import SettingOpenAPI from './components/SettingOpenAPI.vue'
 import SettingHotKey from './components/SettingHotKey.vue'
 import SettingNetwork from './components/SettingNetwork.vue'
-import SettingOdc from './components/SettingOdc.vue'
+import SettingSource from './components/SettingSource.vue'
+import SettingDislike from './components/SettingDislike.vue'
 import SettingBackup from './components/SettingBackup.vue'
 import SettingOther from './components/SettingOther.vue'
 import SettingUpdate from './components/SettingUpdate.vue'
@@ -83,7 +63,8 @@ export default {
     SettingOpenAPI,
     SettingHotKey,
     SettingNetwork,
-    SettingOdc,
+    SettingSource,
+    SettingDislike,
     SettingBackup,
     SettingOther,
     SettingUpdate,
@@ -95,33 +76,22 @@ export default {
 
     const dom_content_ref = ref(null)
 
-    const tocList = computed(() => {
-      return [
-        { id: 'SettingBasic', title: t('setting__basic') },
-        { id: 'SettingPlay', title: t('setting__play') },
-        { id: 'SettingPlayDetail', title: t('setting__play_detail') },
-        { id: 'SettingDesktopLyric', title: t('setting__desktop_lyric') },
-        { id: 'SettingSearch', title: t('setting__search') },
-        { id: 'SettingList', title: t('setting__list') },
-        { id: 'SettingDownload', title: t('setting__download') },
-        { id: 'SettingHotKey', title: t('setting__hot_key') },
-        { id: 'SettingSync', title: t('setting__sync') },
-        { id: 'SettingOpenAPI', title: t('setting__open_api') },
-        { id: 'SettingNetwork', title: t('setting__network') },
-        { id: 'SettingOdc', title: t('setting__odc') },
-        { id: 'SettingBackup', title: t('setting__backup') },
-        { id: 'SettingOther', title: t('setting__other') },
-        { id: 'SettingUpdate', title: t('setting__update') },
-        { id: 'SettingAbout', title: t('setting__about') },
-      ]
-    })
-
-    const avtiveComponentName = ref(route.query.name && tocList.value.some(t => t.id == route.query.name)
-      ? route.query.name
-      : tocList.value[0].id)
+    const groups = {
+      SettingBasic: ['SettingBasic'],
+      SettingPlay: ['SettingSource', 'SettingPlay'],
+      SettingLyrics: ['SettingPlayDetail', 'SettingDesktopLyric'],
+      SettingLibrary: ['SettingSearch', 'SettingList', 'SettingDislike', 'SettingDownload'],
+      SettingHotKey: ['SettingHotKey'],
+      SettingData: ['SettingBackup', 'SettingSync', 'SettingOther', 'SettingNetwork', 'SettingOpenAPI'],
+      SettingAbout: ['SettingUpdate', 'SettingAbout'],
+    }
+    const tocList = computed(() => Object.keys(groups).map(id => ({ id, title: t('tab_' + id) })))
+    const target = route.query.name == 'SettingOdc' ? 'SettingSearch' : route.query.name
+    const activeTab = ref(Object.keys(groups).find(id => id == target || groups[id].includes(target)) ?? 'SettingBasic')
+    const sections = computed(() => groups[activeTab.value])
 
     const toggleTab = id => {
-      avtiveComponentName.value = id
+      activeTab.value = id
       void nextTick(() => {
         dom_content_ref.value?.scrollTo({
           top: 0,
@@ -131,47 +101,22 @@ export default {
     }
 
     return {
+      sections,
+      icons: {
+        SettingBasic: SlidersHorizontal,
+        SettingPlay: CirclePlay,
+        SettingLyrics: Captions,
+        SettingLibrary: Library,
+        SettingHotKey: Keyboard,
+        SettingData: Database,
+        SettingAbout: Info,
+      },
       tocList,
-      avtiveComponentName,
+      activeTab,
       dom_content_ref,
       toggleTab,
     }
   },
-  // mounted() {
-  //   this.initTOC()
-  // },
-  // methods: {
-  //   initTOC() {
-  //     const list = this.$refs.dom_setting_list.children
-  //     const toc = []
-  //     let prevTitle
-  //     for (const item of list) {
-  //       if (item.tagName == 'DT') {
-  //         prevTitle = {
-  //           title: item.innerText.replace(/[（(].+?[)）]/, ''),
-  //           id: item.getAttribute('id'),
-  //           dom: item,
-  //           children: [],
-  //         }
-  //         toc.push(prevTitle)
-  //         continue
-  //       }
-  //       const h3 = item.querySelector('h3')
-  //       if (h3) {
-  //         prevTitle.children.push({
-  //           title: h3.innerText.replace(/[（(].+?[)）]/, ''),
-  //           id: h3.getAttribute('id'),
-  //           dom: h3,
-  //         })
-  //       }
-  //     }
-  //     console.log(toc)
-  //     this.toc.list = toc
-  //   },
-  //   handleListScroll(event) {
-  //     // console.log(event.target.scrollTop)
-  //   },
-  // },
 }
 </script>
 
@@ -180,85 +125,58 @@ export default {
 
 .main {
   display: flex;
-  flex-flow: row nowrap;
   height: 100%;
-  border-top: var(--color-list-header-border-bottom);
 }
-
 .toc {
-  flex: 0 0 16%;
-  overflow-y: scroll;
+  flex: 0 0 @sidebar-width;
+  overflow-y: auto;
 }
 .tocH2 {
-  line-height: 1.5;
-  .mixin-ellipsis-1();
-  font-size: 13px;
+  .sidebar-item();
+  display: flex;
+  width: calc(100% - 12px);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
   color: var(--color-font);
-  padding: 8px 10px;
-  transition: @transition-fast;
-  transition-property: background-color, color;
-
-  &:not(.active) {
-    cursor: pointer;
-    &:hover {
-      background-color: var(--color-button-background-hover);
-    }
-  }
-  &.active {
-    color: var(--color-primary);
-  }
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  svg { flex: none; }
 }
-.activeIcon {
-  height: .9em;
-  width: .9em;
-  margin-left: -0.45em;
-  vertical-align: -0.05em;
-}
-// .tocH3 {
-//   font-size: 13px;
-//   opacity: .8;
-// }
-
-// .tocList {
-//   .tocList {
-//     // padding-left: 15px;
-//   }
-// }
-// .tocSubListItem {
-//   padding-top: 10px;
-// }
-
 .setting {
-  padding: 0 15px 15px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 24px 24px;
   font-size: 14px;
-  box-sizing: border-box;
   overflow-y: auto;
-  height: 100%;
   position: relative;
-  width: 100%;
-
+  dl { max-width: 820px; margin: 0 auto; }
   :global {
-    dt {
-      border-left: 5px solid var(--color-primary-alpha-700);
-      padding: 3px 7px;
-      margin: 15px 0;
-
-      + dd h3 {
-        margin-top: 0;
-      }
-    }
-
+    dt { font-size: 21px; font-weight: 600; margin: 8px 0 20px; }
     dd {
-      // margin-left: 15px;
-      // font-size: 13px;
-      > div {
-        padding: 0 15px;
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      border-radius: @radius-border;
+      background: var(--glass-surface);
+      box-shadow: var(--glass-rim);
+      backdrop-filter: var(--glass-blur);
+      > div > div.gap-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-height: 42px;
+        margin: 0;
+        + .gap-top { border-top: var(--divider); }
       }
-
     }
     h3 {
-      font-size: 12px;
-      margin: 25px 0 15px;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 2px 0 10px;
     }
     .p {
       padding: 3px 0;
@@ -267,6 +185,77 @@ export default {
         + .btn {
           margin-left: 10px;
         }
+      }
+    }
+
+    details.gap-top {
+      display: block;
+      margin: 12px 0 0;
+      border-top: var(--divider);
+      padding-top: 6px;
+
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 34px;
+        padding: 0 10px;
+        margin-inline: -8px;
+        border-radius: 9px;
+        list-style: none;
+        font-size: 13px;
+        font-weight: 600;
+        &:hover { background: var(--rail-hover); }
+        &::after {
+          content: '';
+          width: 7px;
+          height: 7px;
+          margin-right: 5px;
+          border: solid currentColor;
+          border-width: 0 1.5px 1.5px 0;
+          opacity: .7;
+          transform: rotate(-45deg);
+          transition: transform .18s ease;
+        }
+      }
+      &[open] summary::after { transform: rotate(45deg); }
+      > .gap-top { margin: 0; padding: 7px 0 7px 12px; }
+      > h3 { margin-top: 14px; }
+    }
+
+    dd label > [role="checkbox"], dd label > [role="radio"] {
+      width: 30px;
+      height: 18px;
+      margin-right: 5px;
+      border-radius: 20px;
+      background: color-mix(in srgb, var(--color-font) 23%, transparent);
+      transition: background .18s ease;
+      svg { display: none; }
+      &::after {
+        inset: 3px auto auto 3px;
+        width: 12px;
+        height: 12px;
+        border: none;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 1px 3px #0003;
+        transition: transform .18s ease;
+      }
+      &[aria-checked="true"] {
+        background: var(--moss-action);
+        &::after { transform: translateX(12px); }
+      }
+      &:focus-visible { outline: 2px solid var(--color-font); outline-offset: 3px; }
+    }
+    dd label > [role="radio"] {
+      width: 16px;
+      height: 16px;
+      background: transparent;
+      box-shadow: inset 0 0 0 1.5px var(--color-font-label);
+      &::after { inset: 4px; width: 8px; height: 8px; transform: scale(0); }
+      &[aria-checked="true"] {
+        box-shadow: none;
+        &::after { transform: scale(1); }
       }
     }
 
@@ -287,29 +276,4 @@ export default {
     }
   }
 }
-
-// .btn-content {
-//   display: inline-block;
-//   transition: @transition-theme;
-//   transition-property: opacity, transform;
-//   opacity: 1;
-//   transform: scale(1);
-
-//   &.hide {
-//     opacity: 0;
-//     transform: scale(0);
-//   }
-// }
-
-
-// :global(dt):target, :global(h3):target {
-//   animation: highlight 1s ease;
-// }
-
-// @keyframes highlight {
-//   from { background: yellow; }
-//   to { background: transparent; }
-// }
-
 </style>
-

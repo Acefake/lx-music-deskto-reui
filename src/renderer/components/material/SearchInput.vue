@@ -18,21 +18,17 @@
         >
         <transition enter-active-class="animated zoomIn" leave-active-class="animated zoomOut">
           <button v-show="text" type="button" @click="handleClearList">
-            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 24 24" space="preserve">
-              <use xlink:href="#icon-window-close" />
-            </svg>
+            <X :size="17" />
           </button>
         </transition>
         <button type="button" @click="handleSearch">
           <slot>
-            <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 30.239 30.239" space="preserve">
-              <use xlink:href="#icon-search" />
-            </svg>
+            <Search :size="17" />
           </slot>
         </button>
       </div>
-      <div v-if="list" :class="$style.list" :style="listStyle">
-        <ul ref="dom_list" @mouseleave="selectIndex = -1">
+      <div v-if="list" v-show="isShow && list.length" :class="$style.list" :style="listStyle">
+        <ul ref="dom_list" @mousedown.prevent @mouseleave="selectIndex = -1">
           <li
             v-for="(item, index) in list"
             :key="item"
@@ -49,11 +45,13 @@
 </template>
 
 <script>
+import { X, Search } from '@lucide/vue'
 import { clipboardReadText } from '@common/utils/electron'
 import { HOTKEY_COMMON } from '@common/hotKey'
 import { appSetting } from '@renderer/store/setting'
 
 export default {
+  components: { X, Search },
   props: {
     placeholder: {
       type: String,
@@ -127,7 +125,6 @@ export default {
       this.$refs.dom_input.focus()
     },
     handleTemplistClick(index) {
-      console.log(index)
       this.sendEvent('listClick', index)
     },
     handleFocus() {
@@ -150,7 +147,9 @@ export default {
     },
     showList() {
       this.isShow = true
-      this.listStyle.height = this.$refs.dom_list.scrollHeight + 'px'
+      this.$nextTick(() => {
+        if (this.isShow) this.listStyle.height = this.$refs.dom_list.scrollHeight + 'px'
+      })
     },
     hideList() {
       this.isShow = false
@@ -168,6 +167,7 @@ export default {
     handleKeyDown() {
       if (this.list.length) {
         this.selectIndex = this.selectIndex + 1 < this.list.length ? this.selectIndex + 1 : 0
+        this.$refs.dom_list?.children[this.selectIndex]?.scrollIntoView({ block: 'nearest' })
       } else if (this.selectIndex > -1) {
         this.selectIndex = -1
       }
@@ -175,6 +175,7 @@ export default {
     handleKeyUp() {
       if (this.list.length) {
         this.selectIndex = this.selectIndex - 1 < -1 ? this.list.length - 1 : this.selectIndex - 1
+        this.$refs.dom_list?.children[this.selectIndex]?.scrollIntoView({ block: 'nearest' })
       } else if (this.selectIndex > -1) {
         this.selectIndex = -1
       }
@@ -211,26 +212,21 @@ export default {
 .search {
   position: absolute;
   width: 100%;
-  border-radius: @form-radius;
+  border-radius: @radius-pill;
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim);
   transition: box-shadow .4s ease, background-color @transition-normal;
   display: flex;
   flex-flow: column nowrap;
-  background-color: var(--color-primary-light-300-alpha-700);
+  background-color: var(--glass-surface, var(--color-primary-light-300-alpha-700));
 
   &.active {
-    background-color: var(--color-primary-light-600-alpha-100);
-    box-shadow: 0 1px 5px 0 rgba(0,0,0,.2);
-    .form {
-      input {
-        border-bottom-left-radius: 0;
-
-      }
-      button {
-        border-bottom-right-radius: 0;
-      }
-    }
+    background-color: var(--glass-surface, var(--color-primary-light-600-alpha-100));
+    box-shadow: var(--glass-shadow);
   }
   .form {
+    overflow: hidden;
+    border-radius: inherit;
     display: flex;
     height: @height-toolbar * 0.52;
     position: relative;
@@ -247,7 +243,7 @@ export default {
 
       outline: none;
       // height: @height-toolbar * .7;
-      padding: 0 5px;
+      padding: 0 12px;
       overflow: hidden;
       font-size: 13.5px;
       line-height: @height-toolbar * 0.52 + 5px;
@@ -257,6 +253,8 @@ export default {
       }
     }
     button {
+      display: flex;
+      align-items: center;
       flex: none;
       border: none;
       // background-color: @color-search-form-background;
@@ -282,15 +280,20 @@ export default {
     }
   }
   .list {
-    // background-color: @color-search-form-background;
+    .glass-panel();
+    position: absolute;
+    top: calc(100% + 6px);
+    width: 100%;
+    max-height: 60vh;
     font-size: 13px;
     transition: .3s ease;
     height: 0;
     transition-property: height;
-    overflow: hidden;
+
+    overflow-y: auto;
     li {
       cursor: pointer;
-      padding: 8px 5px;
+      padding: 10px 14px;
       transition: background-color .2s ease;
       line-height: 1.3;
       span {

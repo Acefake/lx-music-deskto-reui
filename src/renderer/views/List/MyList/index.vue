@@ -15,21 +15,13 @@
         </button>
       </div>
     </div>
-    <ul ref="dom_lists_list" class="scroll" :class="[$style.listsContent, { [$style.sortable]: isModDown }]">
+    <ul ref="dom_lists_list" class="scroll player-scroll" :class="[$style.listsContent, { [$style.sortable]: isModDown }]">
       <li
         class="default-list" :class="[$style.listsItem, {[$style.active]: defaultList.id == listId}, {[$style.clicked]: rightClickItemIndex == -2}, {[$style.fetching]: fetchingListStatus[defaultList.id]}]"
         :aria-label="$t(defaultList.name)" :aria-selected="defaultList.id == listId"
         @contextmenu="handleListsItemRigthClick($event, -2)" @click="handleListToggle(defaultList.id)"
       >
-        <!-- <div v-if="defaultList.id == listId" :class="$style.activeIcon">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="40%" viewBox="0 0 451.846 451.847" space="preserve">
-            <use xlink:href="#icon-right" />
-          </svg>
-        </div> -->
         <span :class="$style.listsLabel">
-          <transition name="list-active">
-            <svg-icon v-if="defaultList.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
-          </transition>
           {{ $t(defaultList.name) }}
         </span>
       </li>
@@ -39,9 +31,6 @@
         @contextmenu="handleListsItemRigthClick($event, -1)" @click="handleListToggle(loveList.id)"
       >
         <span :class="$style.listsLabel">
-          <transition name="list-active">
-            <svg-icon v-if="loveList.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
-          </transition>
           {{ $t(loveList.name) }}
         </span>
       </li>
@@ -49,12 +38,9 @@
         v-for="(item, index) in userLists"
         :key="item.id" class="user-list"
         :class="[$style.listsItem, {[$style.active]: item.id == listId}, {[$style.clicked]: rightClickItemIndex == index}, {[$style.fetching]: fetchingListStatus[item.id]}]"
-        :data-index="index" :aria-label="item.name" :aria-selected="defaultList.id == listId" @contextmenu="handleListsItemRigthClick($event, index)"
+        :data-index="index" :aria-label="item.name" :aria-selected="item.id == listId" @contextmenu="handleListsItemRigthClick($event, index)"
       >
         <span :class="$style.listsLabel" @click="handleListToggle(item.id, index + 2)">
-          <transition name="list-active">
-            <svg-icon v-if="item.id == listId" name="angle-right-solid" :class="$style.activeIcon" />
-          </transition>
           {{ item.name }}
         </span>
         <base-input
@@ -143,7 +129,7 @@ export default {
       let url
       if (/board__/.test(sourceListId)) {
         const id = sourceListId.replace(/board__/, '')
-        url = musicSdk[source].leaderboard.getDetailPageUrl(id)
+        url = musicSdk[source].leaderboard.getDetailPageUrl?.(id.split('+')[0])
       } else if (musicSdk[source]?.songList?.getDetailPageUrl) {
         url = await musicSdk[source].songList.getDetailPageUrl(sourceListId)
       }
@@ -255,7 +241,8 @@ export default {
 @lists-item-height: 36px;
 .lists {
   flex: none;
-  width: 16%;
+  width: @sidebar-width;
+  border-radius: @radius-border;
   display: flex;
   flex-flow: column nowrap;
 }
@@ -337,10 +324,7 @@ export default {
       cursor: pointer;
     }
   }
-  &.active {
-    // background-color:
-    color: var(--color-primary);
-  }
+  .sidebar-item();
   &.selected {
     background-color: var(--color-primary-font-active);
   }
@@ -360,12 +344,6 @@ export default {
       display: block;
     }
   }
-}
-.activeIcon {
-  height: .9em;
-  width: .9em;
-  margin-left: -0.45em;
-  vertical-align: -0.05em;
 }
 .listsLabel {
   display: block;

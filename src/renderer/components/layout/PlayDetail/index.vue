@@ -1,19 +1,19 @@
 <template lang="pug">
-transition(enter-active-class="animated slideInRight" leave-active-class="animated slideOutDown" @after-enter="handleAfterEnter" @after-leave="handleAfterLeave")
+transition(:css="false" @after-enter="handleAfterEnter" @after-leave="handleAfterLeave")
   div(v-if="isShowPlayerDetail" :class="[$style.container, { fullscreen: isFullscreen }]" @contextmenu="handleContextMenu")
     div(:class="$style.bg")
-    //- div(:class="$style.bg" :style="bgStyle")
-    //- div(:class="$style.bg2")
-    ControlBtnsLeftHeader(v-if="appSetting['common.controlBtnPosition'] == 'left'")
-    ControlBtnsRightHeader(v-else)
+    PageAtmosphere(focus)
+    ControlBtnsRightHeader
     div(:class="[$style.main, {[$style.showComment]: isShowPlayComment}]")
       div.left(:class="$style.left")
         //- div(:class="$style.info")
         div(:class="$style.info")
-          img(v-if="musicInfo.pic" :class="$style.img" :src="musicInfo.pic")
+          div(data-vinyl :class="[$style.record, { [$style.spinning]: isPlay }]" aria-hidden="true")
+            img(v-if="musicInfo.pic" :src="musicInfo.pic" alt="")
           div.description(:class="['scroll', $style.description]")
-            p {{ $t('player__music_name') }}{{ musicInfo.name }}
-            p {{ $t('player__music_singer') }}{{ musicInfo.singer }}
+            p {{ musicInfo.name }}
+            p(v-if="musicInfo.singer")
+              ArtistLinks(:singer="musicInfo.singer" :source="playMusicInfo.musicInfo?.source" @open="hide")
             p(v-if="musicInfo.album") {{ $t('player__music_album') }}{{ musicInfo.album }}
 
       transition(enter-active-class="animated fadeIn" leave-active-class="animated fadeOut")
@@ -27,12 +27,14 @@ transition(enter-active-class="animated slideInRight" leave-active-class="animat
 
 
 <script>
+import ArtistLinks from '@renderer/components/material/ArtistLinks.vue'
 import { ref, watch } from '@common/utils/vueTools'
 import { isFullscreen } from '@renderer/store'
 import {
   isShowPlayerDetail,
   isShowPlayComment,
   musicInfo,
+  isPlay,
   playMusicInfo,
 } from '@renderer/store/player/state'
 import {
@@ -40,10 +42,10 @@ import {
   setShowPlayComment,
   setShowPlayLrcSelectContentLrc,
 } from '@renderer/store/player/action'
+import PageAtmosphere from '../PageAtmosphere.vue'
 import LyricPlayer from './LyricPlayer.vue'
 import PlayBar from './PlayBar.vue'
 import MusicComment from './components/MusicComment/index.vue'
-import ControlBtnsLeftHeader from './ControlBtnsLeftHeader.vue'
 import ControlBtnsRightHeader from './ControlBtnsRightHeader.vue'
 import { registerAutoHideMounse, unregisterAutoHideMounse } from './autoHideMounse'
 import { appSetting } from '@renderer/store/setting'
@@ -52,7 +54,8 @@ import { closeWindow, maxWindow, minWindow, setFullScreen } from '@renderer/util
 export default {
   name: 'CorePlayDetail',
   components: {
-    ControlBtnsLeftHeader,
+    ArtistLinks,
+    PageAtmosphere,
     ControlBtnsRightHeader,
     LyricPlayer,
     PlayBar,
@@ -104,6 +107,7 @@ export default {
       isShowPlayerDetail,
       isShowPlayComment,
       musicInfo,
+      isPlay,
       hide,
       handleContextMenu,
       hideComment,
@@ -168,8 +172,6 @@ export default {
   left: 0;
   background: var(--background-image) var(--background-image-position) no-repeat;
   background-size: var(--background-image-size);
-  // background-size: 110% 110%;
-  // filter: blur(60px);
   opacity: .7;
   z-index: -1;
   &:before {
@@ -234,6 +236,7 @@ export default {
   display: flex;
   flex-flow: column nowrap;
   align-items: center;
+  justify-content: center;
   padding: 13px;
   overflow: hidden;
   transition: flex-basis @transition-normal;
@@ -243,26 +246,55 @@ export default {
   display: flex;
   flex-flow: column nowrap;
   justify-content: flex-start;
+  width: 100%;
   max-width: 300px;
   min-height: 0;
 }
-.img {
-  max-width: 100%;
-  max-height: 80%;
-  min-width: 100%;
-  box-shadow: 0 0 6px var(--color-primary-alpha-500);
-  border-radius: 6px;
-  opacity: .8;
+.record {
+  width: min(100%, 48vh);
+  aspect-ratio: 1;
+  flex: none;
+  position: relative;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #ffffff0d 0 1px, transparent 1px 3px),
+    conic-gradient(from 22deg, #101013, #373739 13%, #0c0c0f 24%, #1b1b1e 48%, #414143 63%, #101012 76%, #101013);
+  box-shadow: inset 0 0 0 3px #101012, inset 0 0 0 4px #ffffff26, 0 12px 32px #0006;
+  animation: vinyl 24s linear infinite paused;
+  &.spinning { animation-play-state: running; }
+  img {
+    position: absolute;
+    inset: 20%;
+    width: 60%;
+    height: 60%;
+    object-fit: cover;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #111, 0 0 0 5px #ffffff30;
+  }
+  &:after {
+    content: '';
+    position: absolute;
+    inset: 48%;
+    border-radius: 50%;
+    background: #111;
+    box-shadow: 0 0 0 2px #ffffff65;
+  }
+}
+@keyframes vinyl { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .record { animation: none; }
 }
 .description {
+  text-align: center;
   max-width: 300px;
   margin-top: 15px;
-  padding-bottom: 15px;
   min-height: 0;
   p {
     line-height: 1.5;
     font-size: 14px;
     overflow-wrap: break-word;
+    &:first-child { font-size: 22px; font-weight: 600; }
+    &:not(:first-child) { opacity: .72; }
   }
 }
 

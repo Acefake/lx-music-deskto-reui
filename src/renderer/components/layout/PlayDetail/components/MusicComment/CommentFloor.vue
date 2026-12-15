@@ -62,7 +62,7 @@ export default {
 // }
 
 .listItem {
-  border-bottom: 1px dashed var(--color-primary-alpha-700);
+  border-bottom: var(--divider);
 }
 
 .content {
@@ -76,7 +76,7 @@ export default {
 }
 .avatar {
   width: 40px;
-  border-radius: 4px;
+  border-radius: @form-radius;
   box-shadow: 0 0 2px rgba(0, 0, 0, .15);
 }
 .right {

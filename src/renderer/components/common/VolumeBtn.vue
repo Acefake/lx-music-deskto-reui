@@ -1,9 +1,7 @@
 <template>
   <material-popup-btn :class="$style.btnContent">
     <button :class="$style.btn" :aria-label="isMute ? $t('player__volume_muted') : `${$t('player__volume')}${parseInt(volume * 100)}%`" @wheel="handleWheel">
-      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="100%" viewBox="0 0 24 24" space="preserve">
-        <use :xlink:href="icon" />
-      </svg>
+      <component :is="icon" :size="20" />
     </button>
     <template #content>
       <div :class="$style.setting">
@@ -23,6 +21,7 @@
 </template>
 
 <script setup>
+import { Volume2, Volume1, Volume, VolumeX } from '@lucide/vue'
 import { computed } from '@common/utils/vueTools'
 // import useNextTogglePlay from '@renderer/utils/compositions/useNextTogglePlay'
 // import useToggleDesktopLyric from '@renderer/utils/compositions/useToggleDesktopLyric'
@@ -39,17 +38,10 @@ const handleUpdateVolume = (val) => {
 }
 
 const icon = computed(() => {
-  return isMute.value
-    ? '#icon-volume-mute-outline'
-    : volume.value == 0
-      ? '#icon-volume-off-outline'
-      : volume.value < 0.3
-        ? '#icon-volume-low-outline'
-        : volume.value < 0.7
-          ? '#icon-volume-medium-outline'
-          : '#icon-volume-high-outline'
+  if (isMute.value) return VolumeX
+  if (!volume.value) return Volume
+  return volume.value < 0.7 ? Volume1 : Volume2
 })
-
 </script>
 
 <style lang="less" module>
@@ -76,7 +68,7 @@ const icon = computed(() => {
   svg {
     transition: opacity @transition-fast;
     opacity: .6;
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.2));
+    stroke-width: 1.8;
   }
   &:hover {
     svg {

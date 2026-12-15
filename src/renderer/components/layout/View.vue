@@ -14,6 +14,7 @@
 .view {
   position: relative;
   z-index: 1;
+  margin: 0 14px;
   > :global(.view-container) {
     position: absolute !important;
     left: 0;

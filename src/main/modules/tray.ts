@@ -154,9 +154,8 @@ const i18n = {
 }
 
 const getIconPath = (id: number) => {
-  let theme = id == TRAY_AUTO_ID
-    ? global.lx.theme.shouldUseDarkColors
-      ? themeList[0] : themeList[2]
+  const theme = id == TRAY_AUTO_ID
+    ? isMac ? themeList[0] : themeList[1]
     : themeList.find(item => item.id === id) ?? themeList[0]
   return path.join(global.staticPath, 'images/tray', theme.fileName + (isWin ? '.ico' : '.png'))
 }
@@ -168,7 +167,7 @@ export const createTray = () => {
   // 托盘
   tray = new Tray(nativeImage.createFromPath(getIconPath(global.lx.appSetting['tray.themeId'])))
 
-  // tray.setToolTip('LX Music')
+  // tray.setToolTip('YM Music')
   // createMenu()
   tray.setIgnoreDoubleClickEvents(true)
   if (!isMac) {
@@ -327,7 +326,7 @@ const setLyric = (lyricLineText?: string) => {
   }
 }
 
-const defaultTip = 'LX Music'
+const defaultTip = 'YM Music'
 const setTip = () => {
   if (!tray) return
 

@@ -115,7 +115,7 @@ onBeforeRouteLeave(() => {
   display: flex;
   background-position: center;
   background-size: cover;
-  border-radius: 4px;
+  border-radius: @form-radius;
   overflow: hidden;
   opacity: .9;
 

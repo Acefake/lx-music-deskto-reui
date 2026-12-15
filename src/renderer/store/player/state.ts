@@ -28,6 +28,7 @@ export const musicInfo = window.lxData.musicInfo = reactive<PlayerMusicInfo>({
   album: '',
 })
 
+export const streamQuality = ref<{ label: string, title: string, bits?: number } | null>(null)
 export const isPlay = ref(false)
 
 export const status = window.lxData.status = ref('')
@@ -64,6 +65,9 @@ export const playInfo = shallowReactive<LX.Player.PlayInfo>({
   playerPlayIndex: -1,
 })
 
+
+// Session history stays independent of the shuffle cursor and queue.
+export const recentTracks = shallowReactive<LX.Player.PlayMusicInfo[]>([])
 
 export const playedList = window.lxData.playedList = shallowReactive<LX.Player.PlayMusicInfo[]>([])
 

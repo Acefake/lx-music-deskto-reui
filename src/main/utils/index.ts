@@ -119,10 +119,20 @@ export const updateSetting = (setting?: Partial<LX.AppSetting>, isInit: boolean 
   let originSetting: LX.AppSetting
   if (isInit) {
     setting &&= migrateSetting(setting)
+    setting = {
+      ...setting,
+      'common.windowSizeId': defaultSetting['common.windowSizeId'],
+      'common.fontSize': defaultSetting['common.fontSize'],
+    }
     applyInitSetting(setting as LX.AppSetting)
     originSetting = { ...defaultSetting }
   } else originSetting = global.lx.appSetting
 
+  if (setting?.['theme.id'] && !['moss', 'paper'].includes(setting['theme.id'])) {
+    const oldId = setting['theme.id']
+    const dark = oldId == 'auto' ? nativeTheme.shouldUseDarkColors : oldId.includes('black') || oldId.includes('dark')
+    setting = { ...setting, 'theme.id': dark ? 'moss' : 'paper' }
+  }
   const result = mergeSetting(originSetting, setting)
 
   result.setting.version = defaultSetting.version
@@ -253,7 +263,7 @@ export const getTheme = () => {
   // themeId = 'naruto'
   // themeId = 'pink'
   // themeId = 'black'
-  let theme = themes.find(theme => theme.id == themeId)
+  let theme: LX.Theme | undefined = themes.find(theme => theme.id == themeId)
   if (!theme) {
     userThemes = getStore(STORE_NAMES.THEME).get('themes') as LX.Theme[] | null ?? []
     theme = userThemes.find(theme => theme.id == themeId)
@@ -266,7 +276,7 @@ export const getTheme = () => {
             : `url(${encodePath(joinPath(global.lxDataPath, 'theme_images', theme.config.extInfo['--background-image']))})`
       }
     } else {
-      themeId = global.lx.appSetting['theme.id'] == 'auto' && shouldUseDarkColors ? 'black' : 'green'
+      themeId = global.lx.appSetting['theme.id'] == 'auto' && shouldUseDarkColors ? 'moss' : 'paper'
       theme = themes.find(theme => theme.id == themeId) as LX.Theme
     }
   }

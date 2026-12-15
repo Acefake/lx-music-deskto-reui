@@ -6,6 +6,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/artist', name: 'Artist', component: require('./views/Artist.vue').default },
+    { path: '/explore', name: 'Explore', component: require('./views/Explore.vue').default },
     {
       path: '/search',
       name: 'Search',
@@ -62,7 +64,7 @@ const router = createRouter({
         name: 'Setting',
       },
     },
-    { path: '/:pathMatch(.*)*', redirect: '/search' },
+    { path: '/:pathMatch(.*)*', redirect: '/explore' },
   ],
   linkActiveClass: 'active-link',
   linkExactActiveClass: 'exact-active-link',

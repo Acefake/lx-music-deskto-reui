@@ -121,8 +121,7 @@ onBeforeUnmount(() => {
   // left: 8px;
   // margin-top: 12px;
   max-width: 98%;
-  border-radius: 4px;
-  background-color: var(--color-content-background);
+  .glass-panel();
   opacity: 0;
   transform: scale(.8);
   transform-origin: 50% 0 0;

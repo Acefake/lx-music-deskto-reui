@@ -1,4 +1,4 @@
-// import { httpFetch } from '../../request'
+import { httpFetch } from '../../request'
 // import { weapi } from './utils/crypto'
 import { sizeFormate, formatPlayTime } from '../../index'
 // import musicDetailApi from './musicDetail'
@@ -26,7 +26,16 @@ export default {
       total: page == 1,
       limit,
     })
-    return searchRequest.promise.then(({ body }) => body)
+    return searchRequest.promise.then(({ body }) => {
+      if (body?.code != 200 || !Array.isArray(body.data?.resources)) throw new Error('Search unavailable')
+      return body
+    }).catch(async() => {
+      const offset = (page - 1) * limit
+      const url = `https://music.163.com/api/search/get/web?s=${encodeURIComponent(str)}&type=1&limit=${limit}&offset=${offset}`
+      const { body } = await httpFetch(url, { method: 'get', timeout: 5000 }).promise
+      if (body?.code != 200 || !body.result) throw new Error('Search unavailable')
+      return { webResult: body.result, code: 200 }
+    })
   },
   getSinger(singers) {
     let arr = []
@@ -94,22 +103,37 @@ export default {
   search(str, page = 1, limit, retryNum = 0) {
     if (++retryNum > 3) return Promise.reject(new Error('try max num'))
     if (limit == null) limit = this.limit
-    return this.musicSearch(str, page, limit).then(result => {
+    return this.musicSearch(str, page, limit).catch(() => null).then(result => {
       // console.log(result)
       if (!result || result.code !== 200) return this.search(str, page, limit, retryNum)
-      let list = this.handleResult(result.data.resources || [])
+      const list = result.webResult
+        ? (result.webResult.songs ?? []).map(song => ({
+            source: 'wy',
+            songmid: song.id,
+            name: song.name,
+            singer: this.getSinger(song.artists),
+            albumName: song.album?.name ?? '',
+            albumId: song.album?.id,
+            img: song.album?.picUrl,
+            interval: formatPlayTime(song.duration / 1000),
+            types: [{ type: '128k', size: null }],
+            _types: { '128k': { size: null } },
+            typeUrl: {},
+            lrc: null,
+          }))
+        : this.handleResult(result.data.resources)
       // console.log(list)
 
       if (list == null) return this.search(str, page, limit, retryNum)
 
-      this.total = result.data.totalCount || 0
+      this.total = (result.webResult ? result.webResult.songCount : result.data.totalCount) || 0
       this.page = page
-      this.allPage = Math.ceil(this.total / this.limit)
+      this.allPage = Math.ceil(this.total / limit)
 
       return {
         list,
         allPage: this.allPage,
-        limit: this.limit,
+        limit,
         total: this.total,
         source: 'wy',
       }

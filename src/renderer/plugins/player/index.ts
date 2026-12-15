@@ -58,6 +58,8 @@ let defaultChannelCount = 2
 export const soundR = 0.5
 
 
+let rollback: { src: string, position: number } | null = null
+
 export const createAudio = () => {
   if (audio) return
   audio = new window.Audio() as HTMLAudioElementChrome
@@ -65,6 +67,18 @@ export const createAudio = () => {
   audio.autoplay = true
   audio.preload = 'auto'
   audio.crossOrigin = 'anonymous'
+
+  audio.addEventListener('canplay', () => { rollback = null })
+  audio.addEventListener('error', event => {
+    if (!rollback || !audio) return
+    // The real request may fail even after a successful probe. Retry the original once.
+    event.stopImmediatePropagation()
+    const { src, position } = rollback
+    rollback = null
+    audio.src = src
+    audio.load()
+    audio.currentTime = position
+  })
 
   // https://developer.chrome.com/blog/autoplay
   audio.addEventListener('playing', () => {
@@ -393,24 +407,69 @@ export const setPitchShifter = (val: number) => {
 export const hasInitedAdvancedAudioFeatures = (): boolean => audioContext != null
 
 export const setResource = (src: string) => {
-  if (audio) audio.src = src
+  if (!audio) return
+  rollback = null
+  audio.autoplay = true
+  audio.src = src
+}
+
+export const isPausedResource = () => !!audio && !audio.autoplay && audio.paused
+
+// Keep the active stream alive until the new one can decode at the current position.
+export const switchResource = async(src: string, signal: AbortSignal): Promise<boolean> => {
+  if (!audio?.src || signal.aborted || audio.src == src) return false
+  const previous = audio.src
+  const probe = new Audio()
+  probe.crossOrigin = audio.crossOrigin
+  probe.preload = 'auto'
+  const ready = await new Promise<boolean>(resolve => {
+    const cancel = () => { finish(false) }
+    const finish = (ok: boolean) => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', cancel)
+      probe.oncanplay = probe.onerror = null
+      probe.removeAttribute('src')
+      probe.load()
+      resolve(ok)
+    }
+    const timer = setTimeout(cancel, 12000)
+    signal.addEventListener('abort', cancel)
+    probe.onerror = cancel
+    probe.oncanplay = () => { finish(probe.duration > getCurrentTime()) }
+    probe.src = src
+    probe.currentTime = getCurrentTime()
+  })
+  if (!ready || signal.aborted || !audio || audio.src != previous || audio.ended) return false
+  const position = audio.currentTime
+  // paused is also true during loading. Keep the intent set by setPlay/setPause.
+  rollback ??= { src: previous, position }
+  audio.src = src
+  audio.load()
+  audio.currentTime = position
+  return true
 }
 
 export const setPlay = () => {
-  void audio?.play()
+  if (!audio) return
+  audio.autoplay = true
+  void audio.play()
 }
 
 export const setPause = () => {
-  audio?.pause()
+  if (!audio) return
+  audio.autoplay = false
+  audio.pause()
 }
 
 export const setStop = () => {
   if (audio) {
+    rollback = null
     audio.src = ''
     audio.removeAttribute('src')
   }
 }
 
+export const getResourceUrl = () => audio?.src ?? ''
 export const isEmpty = (): boolean => !audio?.src
 
 export const setLoopPlay = (isLoop: boolean) => {

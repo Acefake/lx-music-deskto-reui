@@ -1,8 +1,8 @@
 <template>
   <div :class="$style.container">
     <div :class="$style.songListHeader">
-      <div :class="$style.songListHeaderLeft" :style="{ backgroundImage: 'url('+(picUrl || listDetailInfo.info.img)+')' }">
-        <!-- <span v-if="listDetailInfo.info.play_count" :class="$style.playNum">{{ listDetailInfo.info.play_count }}</span> -->
+      <div class="cover-art" :class="$style.songListHeaderLeft" :style="{ backgroundImage: 'url('+(picUrl || listDetailInfo.info.img)+')' }">
+        <common-playlist-play v-if="listDetailInfo.id" :item="listDetailInfo" />
       </div>
       <div :class="$style.songListHeaderMiddle">
         <h3 :title="listDetailInfo.info.name">{{ listDetailInfo.info.name }}</h3>
@@ -184,7 +184,7 @@ export default {
   aspect-ratio: 1 / 1;
   position: relative;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: @radius-border;
   background-position: center;
   background-size: cover;
   opacity: .9;
@@ -229,12 +229,12 @@ export default {
   .headerRightBtn {
     border-radius: 0;
     &:first-child {
-      border-top-left-radius: 4px;
-      border-bottom-left-radius: 4px;
+      border-top-left-radius: @form-radius;
+      border-bottom-left-radius: @form-radius;
     }
     &:last-child {
-      border-top-right-radius: 4px;
-      border-bottom-right-radius: 4px;
+      border-top-right-radius: @form-radius;
+      border-bottom-right-radius: @form-radius;
     }
   }
 }

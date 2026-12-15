@@ -117,17 +117,12 @@ export default {
       const loveList = allLists.shift().list
       await overwriteListFull({ defaultList, loveList, userList: allLists })
     }
-    const importOldSettingData = (setting) => {
-      console.log(setting)
-      setting = migrateSetting(setting)
-      setting['common.isAgreePact'] = false
-      updateSetting(setting)
+    const importSettingData = (setting) => {
+      const imported = { ...setting, 'common.isAgreePact': false }
+      delete imported['common.windowSizeId']
+      delete imported['common.fontSize']
+      updateSetting(imported)
     }
-    const importNewSettingData = (setting) => {
-      setting['common.isAgreePact'] = false
-      updateSetting(setting)
-    }
-
 
     const importAllData = async(path) => {
       let allData
@@ -142,11 +137,11 @@ export default {
           // 兼容0.6.2及以前版本的列表数据
           if (allData.defaultList) await overwriteListMusics({ listId: LIST_IDS.DEFAULT, musicInfos: filterMusicList(allData.defaultList.list.map(m => toNewMusicInfo(m))) })
           else await importOldListData(allData.playList)
-          importOldSettingData(allData.setting)
+          importSettingData(migrateSetting(allData.setting))
           break
         case 'allData_v2':
           await importNewListData(allData.playList)
-          importNewSettingData(allData.setting)
+          importSettingData(allData.setting)
           break
         default: { showImportTip(allData.type) }
       }
@@ -217,10 +212,10 @@ export default {
 
       switch (settingData.type) {
         case 'setting':
-          importOldSettingData(settingData.data)
+          importSettingData(migrateSetting(settingData.data))
           break
         case 'setting_v2':
-          importNewSettingData(settingData.data)
+          importSettingData(settingData.data)
           break
         default: { showImportTip(settingData.type) }
       }

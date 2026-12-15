@@ -7,22 +7,17 @@ div(:class="$style.header")
     button(ref="dom_fullscreen_btn" type="button" :class="$style.fullscreenExit" :aria-label="$t('fullscreen_exit')" ignore-tip :title="$t('fullscreen_exit')" @click="fullscreenExit")
       svg(:class="$style.controBtnIcon" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="60%")
         use(xlink:href="#icon-fullscreen-exit")
-    button(type="button" :class="$style.min" :aria-label="$t('min')" ignore-tip :title="$t('min')" @click="minWindow")
-      svg(:class="$style.controBtnIcon" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="60%" viewBox="0 0 24 24" space="preserve")
-        use(xlink:href="#icon-window-minimize-2")
-
-    //- button(type="button" :class="$style.max" @click="max")
-    button(type="button" :class="$style.close" :aria-label="$t('close')" ignore-tip :title="$t('close')" @click="closeWindow")
-      svg(:class="$style.controBtnIcon" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="60%" viewBox="0 0 24 24" space="preserve")
-        use(xlink:href="#icon-window-close-2")
+  WindowControls(v-if="!isMac")
 </template>
 
 
 <script setup>
+import { isMac } from '@common/utils'
+import WindowControls from '../Toolbar/ControlBtns.vue'
 import { onMounted, onBeforeUnmount, ref, useCssModule } from '@common/utils/vueTools'
 import { isFullscreen } from '@renderer/store'
 import { setShowPlayerDetail } from '@renderer/store/player/action'
-import { closeWindow, minWindow, setFullScreen } from '@renderer/utils/ipc'
+import { setFullScreen } from '@renderer/utils/ipc'
 
 const dom_btns = ref()
 const cssModule = useCssModule()
@@ -34,7 +29,7 @@ const handle_focus = () => {
     node.classList.remove(cssModule.hover)
   }
 }
-const getBtnEl = (el) => el.tagName == 'BUTTON' || !el ? el : getBtnEl(el.parentNode)
+const getBtnEl = el => el?.closest?.('button')
 const handle_mouseover = (event) => {
   const btn = getBtnEl(event.target)
   if (!btn) return
@@ -84,9 +79,6 @@ const fullscreenExit = () => {
     -webkit-app-region: no-drag;
     align-self: flex-start;
     .controBtn {
-      .close, .min {
-        display: none;
-      }
       .fullscreenExit {
         display: flex;
       }
@@ -94,6 +86,8 @@ const fullscreenExit = () => {
   }
 }
 .header {
+  display: flex;
+  justify-content: flex-end;
   position: relative;
   flex: 0 0 @height-toolbar;
   -webkit-app-region: drag;
@@ -101,8 +95,7 @@ const fullscreenExit = () => {
   align-self: flex-start;
 
   .controBtn {
-    position: absolute;
-    top: 0;
+    align-self: flex-start;
     display: flex;
     -webkit-app-region: no-drag;
 
@@ -125,19 +118,14 @@ const fullscreenExit = () => {
   }
 
   .controBtn {
-    right: 0;
     button {
       width: 46px;
-      height: 30px;
+      height: 32px;
       color: var(--color-font-label);
       transition: background-color 0.2s ease-in-out;
 
       &.hover {
         background-color: var(--color-button-background-hover);
-
-        &.close {
-          background-color: var(--color-btn-close);
-        }
       }
     }
   }

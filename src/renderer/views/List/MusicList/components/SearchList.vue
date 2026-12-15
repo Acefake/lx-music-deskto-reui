@@ -236,7 +236,7 @@ export default {
 .search {
   position: absolute;
   width: 100%;
-  border-radius: 4px;
+  border-radius: @form-radius;
   transition: box-shadow .4s ease, background-color @transition-normal;
   display: flex;
   flex-flow: column nowrap;
@@ -266,8 +266,8 @@ export default {
     input {
       flex: auto;
       // border: 1px solid;
-      border-top-left-radius: 4px;
-      border-bottom-left-radius: 4px;
+      border-top-left-radius: @form-radius;
+      border-bottom-left-radius: @form-radius;
       background-color: transparent;
       // border-bottom: 2px solid var(--color-primary);
       // border-color: var(--color-primary);
@@ -290,8 +290,8 @@ export default {
       // background-color: @color-search-form-background;
       background-color: transparent;
       outline: none;
-      border-top-right-radius: 4px;
-      border-bottom-right-radius: 4px;
+      border-top-right-radius: @form-radius;
+      border-bottom-right-radius: @form-radius;
       cursor: pointer;
       height: 100%;
       padding: 6px 9px;
@@ -329,7 +329,7 @@ export default {
       &.select {
         background-color: var(--color-primary-dark-100-alpha-700);
       }
-      border-radius: 4px;
+      border-radius: @form-radius;
       // &:last-child {
       //   border-bottom-left-radius: 4px;
       //   border-bottom-right-radius: 4px;

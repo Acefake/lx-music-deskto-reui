@@ -6,27 +6,12 @@ const sources: Array<{
   disabled: boolean
   supportQualitys: Partial<Record<LX.OnlineSource, LX.Quality[]>>
 }> = [
-  // {
-  //   id: 'test',
-  //   name: '测试接口',
-  //   disabled: false,
-  //   supportQualitys: {
-  //     kw: ['128k'],
-  //     kg: ['128k'],
-  //     tx: ['128k'],
-  //     wy: ['128k'],
-  //     mg: ['128k'],
-  //     // bd: ['128k'],
-  //   },
-  // },
-  // {
-  //   id: 'temp',
-  //   name: '临时接口',
-  //   disabled: false,
-  //   supportQualitys: {
-  //     kw: ['128k'],
-  //   },
-  // },
+  {
+    id: 'temp',
+    name: '自动切换',
+    disabled: false,
+    supportQualitys: { wy: ['128k', '320k', 'flac'], kw: ['128k', '320k', 'flac'], kg: ['128k'], tx: ['128k'], mg: ['128k'] },
+  },
 ]
 
 export default sources

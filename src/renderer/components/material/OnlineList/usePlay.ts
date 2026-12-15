@@ -42,6 +42,11 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
     }
   }
 
+  const playFromCover = (index: number) => {
+    if (appSetting['list.isClickPlayList']) emit('play-list', index)
+    else void handlePlayMusic(index, true)
+  }
+
   const doubleClickPlay = (index: number) => {
     if (
       window.performance.now() - clickTime > 400 ||
@@ -51,11 +56,7 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
       clickIndex = index
       return
     }
-    if (appSetting['list.isClickPlayList']) {
-      emit('play-list', index)
-    } else {
-      void handlePlayMusic(index, true)
-    }
+    playFromCover(index)
     clickTime = 0
     clickIndex = -1
   }
@@ -64,5 +65,6 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
     handlePlayMusic,
     handlePlayMusicLater,
     doubleClickPlay,
+    playFromCover,
   }
 }

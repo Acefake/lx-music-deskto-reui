@@ -1,3 +1,4 @@
+import { ipcRenderer } from 'electron'
 import { rendererSend, rendererInvoke, rendererOn, rendererOff } from '@common/rendererIpc'
 import { HOTKEY_RENDERER_EVENT_NAME, WIN_MAIN_RENDERER_EVENT_NAME, CMMON_EVENT_NAME } from '@common/ipcNames'
 import { type ProgressInfo, type UpdateDownloadedEvent, type UpdateInfo } from 'electron-updater'
@@ -753,6 +754,13 @@ export const onUpdateHotkey = (listener: LX.IpcRendererEventListenerParams<LX.Ho
   return () => {
     rendererOff(WIN_MAIN_RENDERER_EVENT_NAME.set_hot_key_config, listener)
   }
+}
+
+/** 订阅原生窗口全屏状态，返回取消订阅函数。 */
+export const onNativeFullscreen = (listener: (fullscreen: boolean) => void): RemoveListener => {
+  const handle = (_event: Electron.IpcRendererEvent, fullscreen: boolean) => { listener(fullscreen) }
+  ipcRenderer.on(WIN_MAIN_RENDERER_EVENT_NAME.fullscreen, handle)
+  return () => { ipcRenderer.off(WIN_MAIN_RENDERER_EVENT_NAME.fullscreen, handle) }
 }
 
 /**

@@ -1,7 +1,7 @@
 <template>
   <div :class="$style.footer">
     <div :class="$style.footerLeft">
-      <control-btns />
+      <control-btns><QualitySelect playback /></control-btns>
       <div :class="$style.progressContainer">
         <div :class="$style.progressContent">
           <common-progress-bar
@@ -15,29 +15,23 @@
       <div :class="$style.timeLabel"><span :class="$style.status" style="margin-right: 15px">{{ status }}</span><span>{{ nowPlayTimeStr }}</span><span style="margin: 0 5px;">/</span><span>{{ maxPlayTimeStr }}</span></div>
     </div>
     <div :class="$style.playControl">
-      <div :class="$style.playBtn" :aria-label="$t('player__prev')" @click="playPrev()">
-        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
-          <use xlink:href="#icon-prevMusic" />
-        </svg>
-      </div>
-      <div :class="$style.playBtn" :aria-label="isPlay ? $t('player__pause') : $t('player__play')" @click="togglePlay">
-        <svg v-if="isPlay" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
-          <use xlink:href="#icon-pause" />
-        </svg>
-        <svg v-else version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
-          <use xlink:href="#icon-play" />
-        </svg>
-      </div>
-      <div :class="$style.playBtn" :aria-label="$t('player__next')" @click="playNext()">
-        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
-          <use xlink:href="#icon-nextMusic" />
-        </svg>
-      </div>
+      <button :class="$style.playBtn" :aria-label="$t('player__prev')" @click="playPrev()">
+        <SkipBack :size="22" />
+      </button>
+      <button class="main-play" :class="$style.playBtn" :aria-label="isPlay ? $t('player__pause') : $t('player__play')" @click="togglePlay">
+        <Pause v-if="isPlay" :size="26" />
+        <Play v-else :size="26" />
+      </button>
+      <button :class="$style.playBtn" :aria-label="$t('player__next')" @click="playNext()">
+        <SkipForward :size="22" />
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
+import QualitySelect from '../QualitySelect.vue'
+import { SkipBack, SkipForward, Play, Pause } from '@lucide/vue'
 import { playNext, playPrev, togglePlay } from '@renderer/core/player'
 import { status, isPlay } from '@renderer/store/player/state'
 import usePlayProgress from '@renderer/utils/compositions/usePlayProgress'
@@ -114,30 +108,15 @@ const {
   color: var(--color-button-font);
 }
 .playBtn {
-  height: 40%;
-  padding: 5px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  flex: none;
-  // transition: @transition-normal;
-  // transition-property: color;
-  color: var(--color-button-font);
-  transition: opacity 0.2s ease;
-  opacity: 1;
-  cursor: pointer;
-
-  +.playBtn {
-    margin-left: 10px;
-  }
-  svg {
-    fill: currentColor;
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.2));
-  }
-  &:hover {
-    opacity: 0.8;
-  }
-  &:active {
-    opacity: 0.6;
-  }
+  color: var(--color-font);
+  svg { stroke-width: 1.8; fill: currentColor; }
+  &:hover { opacity: .7; }
 }
-
 </style>

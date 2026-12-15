@@ -108,7 +108,7 @@ export default {
     bottom: 0;
     width: 100%;
     height: 2px;
-    border-radius: 20px;
+    border-radius: @radius-pill;
     background-color: transparent;
     transform: translateY(-4px);
     opacity: 0;

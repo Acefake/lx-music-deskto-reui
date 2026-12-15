@@ -2,11 +2,12 @@ import { onBeforeUnmount, watch } from '@common/utils/vueTools'
 import { formatPlayTime2, getRandom } from '@common/utils/common'
 import { throttle } from '@common/utils'
 import { savePlayInfo } from '@renderer/utils/ipc'
-import { onTimeupdate, getCurrentTime, getDuration, setCurrentTime, onVisibilityChange } from '@renderer/plugins/player'
+import { isEmpty, switchResource, onTimeupdate, getCurrentTime, getDuration, setCurrentTime, onVisibilityChange } from '@renderer/plugins/player'
 import { playProgress, setNowPlayTime, setMaxplayTime } from '@renderer/store/player/playProgress'
 import { musicInfo, playMusicInfo, playInfo } from '@renderer/store/player/state'
 // import { getList } from '@renderer/store/utils'
 import { appSetting } from '@renderer/store/setting'
+import { getMusicUrl } from '@renderer/core/music'
 import { playNext } from '@renderer/core/player'
 import { updateListMusics } from '@renderer/store/list/action'
 
@@ -56,6 +57,28 @@ export default () => {
     mediaBuffer.timeout = null
     mediaBuffer.playTime = 0
   }
+
+  watch(() => appSetting['player.playQuality'], async(_, __, onCleanup) => {
+    const track = playMusicInfo.musicInfo
+    if (!track || 'progress' in track || track.source == 'local' || isEmpty()) return
+    const controller = new AbortController()
+    const cancel = () => { controller.abort() }
+    onCleanup(cancel)
+    window.app_event.on('musicToggled', cancel)
+    try {
+      const target = track.meta.toggleMusicInfo ?? track
+      const url = await getMusicUrl({ musicInfo: target })
+      if (controller.signal.aborted || playMusicInfo.musicInfo !== track) return
+      if (await switchResource(url, controller.signal)) {
+        restorePlayTime = 0
+        clearBufferTimeout()
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) console.warn('Quality switch failed', err)
+    } finally {
+      window.app_event.off('musicToggled', cancel)
+    }
+  })
 
   const setProgress = (time: number, maxTime?: number) => {
     if (!musicInfo.id) return

@@ -1,0 +1,19 @@
+YM Music
+
+Acefake 基于 lyswhut 和上游贡献者维护的 LX Music 桌面版 2.12.7
+开发了这个非官方分支。YM Music 独立维护和发布。
+
+上游项目  https://github.com/lyswhut/lx-music-desktop
+YM Music 分支  https://github.com/Acefake/lx-music-deskto-reui
+
+YM Music 重新设计了导航、主题、播放栏和歌词页面，调整了搜索建议、
+音质显示、设置分组和播放地址校验逻辑。
+
+发行包在本目录提供 Apache-2.0.txt 许可证全文，以及上游项目协议
+license_zh.txt 和英文译文 license_en.txt。
+
+简繁转换组件 simplify-chinese 由 Shigma 按 MIT 许可证授权。
+版权声明和许可全文见发行包同目录下的 simplify-chinese-MIT.md。
+
+其他组件的许可与署名见同目录的 THIRD-PARTY-NOTICES.txt。
+Electron 的 Chromium 组件声明见 LICENSES.chromium.html。

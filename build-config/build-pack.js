@@ -11,6 +11,7 @@ const afterPack = require('./build-after-pack')
 const options = {
   appId: 'cn.toside.music.desktop',
   productName: 'lx-music-desktop',
+  npmRebuild: process.env.YM_USE_PREBUILTS !== 'true',
   beforePack,
   afterPack,
   protocols: {
@@ -45,12 +46,14 @@ const options = {
   },
   extraResources: [
     './licenses',
+    { from: 'LICENSE', to: 'licenses/Apache-2.0.txt' },
+    { from: 'src/renderer/utils/simplify-chinese-main/LICENSE.md', to: 'licenses/simplify-chinese-MIT.md' },
   ],
   publish: [
     {
       provider: 'github',
-      owner: 'lyswhut',
-      repo: 'lx-music-desktop',
+      owner: 'Acefake',
+      repo: 'lx-music-deskto-reui',
     },
   ],
 }
@@ -70,7 +73,7 @@ const winOptions = {
     allowToChangeInstallationDirectory: true,
     // differentialPackage: true,
     license: './licenses/license.rtf',
-    shortcutName: 'LX Music',
+    shortcutName: 'YM Music',
   },
 }
 /**
@@ -89,9 +92,9 @@ const linuxOptions = {
       // https://specifications.freedesktop.org/desktop-entry-spec/latest/example.html
       // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
       entry: {
-        Name: 'LX Music',
-        'Name[zh_CN]': 'LX Music',
-        'Name[zh_TW]': 'LX Music',
+        Name: 'YM Music',
+        'Name[zh_CN]': 'YM Music',
+        'Name[zh_TW]': 'YM Music',
         Encoding: 'UTF-8',
         MimeType: 'x-scheme-handler/lxmusic',
         StartupNotify: 'false',
@@ -133,7 +136,7 @@ const macOptions = {
         path: '/Applications',
       },
     ],
-    title: 'LX Music v${version}',
+    title: 'YM Music v${version}',
   },
 }
 

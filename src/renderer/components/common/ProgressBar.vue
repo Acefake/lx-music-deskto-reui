@@ -102,7 +102,7 @@ export default {
   background-color: var(--color-primary-light-100-alpha-800);
   // background-color: #f5f5f5;
   position: relative;
-  border-radius: 40px;
+  border-radius: @radius-pill;
 }
 .progressMask {
   position: absolute;

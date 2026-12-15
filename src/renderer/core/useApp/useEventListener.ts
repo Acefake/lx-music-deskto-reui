@@ -2,6 +2,7 @@ import { getFontSizeWithScreen } from '@renderer/utils'
 import {
   minWindow,
   onFocus,
+  onNativeFullscreen,
   onSettingChanged,
   onThemeChange,
   openDevTools,
@@ -98,6 +99,9 @@ export default () => {
     immediate: true,
   })
 
+  const removeNativeFullscreen = onNativeFullscreen(fullscreen => {
+    isFullscreen.value = fullscreen
+  })
   const rSetConfig = onSettingChanged(({ params: setting }) => {
     // console.log(config)
     mergeSetting(setting)
@@ -142,6 +146,7 @@ export default () => {
     window.key_event.off('key_f11_down', handle_fullscreen)
     window.key_event.off('key_mod+a_down', handle_selection)
     document.body.removeEventListener('click', handleBodyClick)
+    removeNativeFullscreen()
     rSetConfig()
     rFocus()
     rThemeChange()

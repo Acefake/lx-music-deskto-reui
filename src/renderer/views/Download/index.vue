@@ -8,7 +8,6 @@
         <table>
           <thead>
             <tr>
-              <th class="num" style="width: 5%;">#</th>
               <th class="nobreak">{{ $t('music_name') }}</th>
               <th class="nobreak" style="width: 20%;">{{ $t('download__progress') }}</th>
               <th class="nobreak" style="width: 22%;">{{ $t('download__status') }}</th>
@@ -21,24 +20,15 @@
       <div v-if="list.length" ref="dom_listContent" :class="$style.content">
         <base-virtualized-list
           ref="listRef" v-slot="{ item, index }" :list="list" key-name="id" :item-height="listItemHeight"
-          container-class="scroll" content-class="list"
+          container-class="scroll player-scroll" content-class="list"
         >
           <div
             class="list-item"
             :class="[{[$style.active]: playTaskId == item.id }, { selected: rightClickSelectedIndex == index }, { active: selectedList.includes(item) }]"
             @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
           >
-            <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 5%;">
-              <transition name="play-active">
-                <div v-if="playTaskId == item.id" :class="$style.playIcon">
-                  <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 512 512" space="preserve">
-                    <use xlink:href="#icon-play-outline" />
-                  </svg>
-                </div>
-                <div v-else class="num">{{ index + 1 }}</div>
-              </transition>
-            </div>
             <div class="list-item-cell auto name">
+              <common-track-cover :song="item.metadata.musicInfo" @play="handlePlayMusic(index, true)" />
               <span class="select name" :aria-label="getName(item)">{{ getName(item) }}</span>
             </div>
             <div class="list-item-cell" style="flex: 0 0 20%;">{{ item.progress }}%<span v-if="item.status == downloadStatus.RUN && item.speed"> - {{ item.speed }}/s</span></div>
@@ -232,6 +222,7 @@ export default {
       isShowItemMenu,
 
       handleListItemClick,
+      handlePlayMusic,
       handleListItemRightClick,
       handleMenuClick,
       handleListBtnClick,
@@ -258,26 +249,6 @@ export default {
       color: var(--color-button-font);
     }
   }
-}
-.num {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-.playIcon {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  color: var(--color-button-font);
-  opacity: .7;
 }
 
 .content {

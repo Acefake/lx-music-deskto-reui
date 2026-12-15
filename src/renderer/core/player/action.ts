@@ -90,7 +90,7 @@ const getMusicPlayUrl = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListIt
   setAllStatus(window.i18n.t('player__getting_url'))
   if (appSetting['player.autoSkipOnError']) addLoadTimeout()
 
-  // const type = getPlayType(appSetting['player.highQuality'], musicInfo)
+  const quality = appSetting['player.playQuality']
   let toggleMusicInfo = ('progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo).meta.toggleMusicInfo
 
   return (toggleMusicInfo ? getMusicUrl({
@@ -106,12 +106,15 @@ const getMusicPlayUrl = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListIt
         setAllStatus(window.i18n.t('toggle_source_try'))
       },
     })
-  }).then(url => {
+  }).then(async url => {
     if (window.lx.isPlayedStop || diffCurrentMusicInfo(musicInfo)) return null
 
+    // There is no active stream to replace while the first URL is still loading.
+    if (quality != appSetting['player.playQuality'] && 'source' in musicInfo && musicInfo.source != 'local') {
+      return getMusicPlayUrl(musicInfo, isRefresh, isRetryed)
+    }
     return url
-  // eslint-disable-next-line @typescript-eslint/promise-function-async
-  }).catch(err => {
+  }).catch(async err => {
     // console.log('err', err.message)
     if (window.lx.isPlayedStop ||
       diffCurrentMusicInfo(musicInfo) ||

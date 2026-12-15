@@ -83,7 +83,7 @@ export default {
         title: this.$t('user_api__import_file'),
         properties: ['openFile'],
         filters: [
-          { name: 'LX API File', extensions: ['js'] },
+          { name: 'YM API File', extensions: ['js'] },
           { name: 'All Files', extensions: ['*'] },
         ],
       }).then(async result => {

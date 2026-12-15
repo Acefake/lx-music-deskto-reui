@@ -21,7 +21,7 @@ export const addSongListDetail = async(id: string, source: LX.OnlineSource, name
       confirmButtonText: window.i18n.t('confirm_button_text'),
     })
     if (!confirm) return
-    void syncSourceList(targetList)
+    void syncSourceList(targetList).catch(async() => dialog(window.i18n.t('list__load_failed')))
     return
   }
 

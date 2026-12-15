@@ -6,18 +6,23 @@ dd
   .gap-top
     base-checkbox(id="setting_search_showHistory_enable" :model-value="appSetting['search.isShowHistorySearch']" :label="$t('setting__search_history')" @update:model-value="updateSetting({'search.isShowHistorySearch': $event})")
   .gap-top
-    base-checkbox(id="setting_search_focusSearchBox_enable" :model-value="appSetting['search.isFocusSearchBox']" :label="$t('setting__search_focus_search_box')" @update:model-value="updateSetting({'search.isFocusSearchBox': $event})")
-
+    base-checkbox(id="setting_clear_search" :model-value="appSetting['odc.isAutoClearSearchInput'] || appSetting['odc.isAutoClearSearchList']" :label="$t(clearLabel)" @update:model-value="updateSetting({'odc.isAutoClearSearchInput': $event, 'odc.isAutoClearSearchList': $event})")
 </template>
 
 <script>
-// import { ref, onBeforeUnmount } from '@common/utils/vueTools'
+import { computed } from '@common/utils/vueTools'
 import { appSetting, updateSetting } from '@renderer/store/setting'
 
 export default {
   name: 'SettingSearch',
   setup() {
     return {
+      clearLabel: computed(() => {
+        const input = appSetting['odc.isAutoClearSearchInput']
+        const list = appSetting['odc.isAutoClearSearchList']
+        if (input == list) return 'clear_search_exit'
+        return input ? 'setting__odc_clear_search_input' : 'setting__odc_clear_search_list'
+      }),
       appSetting,
       updateSetting,
     }

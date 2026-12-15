@@ -1,4 +1,7 @@
 @import './reset.less';
+
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 @import './animate.less';
 @import './layout.less';
 
@@ -293,7 +296,9 @@
   --color-button-background-selected: var(--color-primary-alpha-600);
   --color-button-background-hover: var(--color-primary-light-300-alpha-600);
   --color-button-background-active: var(--color-primary-light-100-alpha-600);
-  --color-list-header-border-bottom: 1px solid var(--color-primary-alpha-900);
+  --divider-color: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  --divider: 1Px solid var(--divider-color);
+  --color-list-header-border-bottom: 1Px solid transparent;
   --color-content-background: var(--color-primary-light-1000);
 
 
@@ -331,39 +336,17 @@ html {
 
 .badge {
   display: inline-block;
-  padding: 0.25em 0.4em;
-  font-size: .7em;
-  // font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: .02em;
   white-space: nowrap;
-  // vertical-align: baseline;
-  vertical-align: text-top;
-  // border-radius: 2px;
-
-  // &.badge-light {
-  //   background-color: #f8f9fa;
-  // }
-  // &.badge-secondary {
-  //   color: #fff;
-  //   background-color: #6c757d;
-  // }
-  // &.badge-info {
-  //   color: #fff;
-  //   background-color: #4baed5;
-  // }
-  // &.badge-warning {
-  //   color: #fff;
-  //   background-color: #ffa45a;
-  // }
-  // &.badge-danger {
-  //   color: #fff;
-  //   background-color: #ff705a;
-  // }
-  // &.badge-success {
-  //   color: #fff;
-  //   background-color: #32bc63;
-  // }
+  vertical-align: middle;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  box-shadow: inset 0 0 0 1Px color-mix(in srgb, currentColor 26%, transparent);
+  &.badge-hires { color: var(--moss-action, var(--color-primary)); }
   &.badge-theme-primary {
     color: var(--color-badge-primary);
   }
@@ -424,34 +407,10 @@ input, textarea {
 
 .scroll {
   overflow: auto;
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-    background-color: rgba(0, 0, 0, 0);
-  }
-  &::-webkit-scrollbar-track {
-    background-color: var(--color-primary-light-100-alpha-800);
-    border-radius: 3px;
-    // background-color: rgba(0, 0, 0, 0.1);
-  }
-  &::-webkit-scrollbar-thumb {
-    border-radius: 3px;
-    background-color: var(--color-primary-alpha-600);
-    // background-color: rgba(0, 0, 0, 0.2);
-    transition: background-color 0.4s ease;
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    border-radius: 3px;
-    background-color: var(--color-primary-alpha-400);
-    // background-color: rgba(0, 0, 0, 0.4);
-    transition: background-color 0.4s ease;
-  }
 }
-
 
 .thead {
   border-bottom: var(--color-list-header-border-bottom);
-  padding-right: 6px;
   flex: none;
 
   .num {
@@ -486,6 +445,7 @@ table {
 
 
   .list-item {
+    border-radius: @form-radius;
     height: 100%;
     display: flex;
     flex-flow: row nowrap;
@@ -549,8 +509,8 @@ table {
         }
       }
       .badge {
-        margin-left: 3px;
-        opacity: .85;
+        margin-left: 6px;
+        opacity: 1;
       }
     }
 

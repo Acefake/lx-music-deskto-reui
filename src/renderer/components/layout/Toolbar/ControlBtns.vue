@@ -1,19 +1,16 @@
 <template>
   <div v-show="!isFullscreen" ref="dom_btns" :class="$style.control">
     <button type="button" :class="[$style.btn, $style.min]" :aria-label="$t('min')" ignore-tip :title="$t('min')" @click="minWindow">
-      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="60%" viewBox="0 0 24 24" space="preserve">
-        <use xlink:href="#icon-window-minimize-2" />
-      </svg>
+      <Minus :size="18" />
     </button>
     <button type="button" :class="[$style.btn, $style.close]" :aria-label="$t('close')" ignore-tip :title="$t('close')" @click="closeWindow">
-      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="60%" viewBox="0 0 24 24" space="preserve">
-        <use xlink:href="#icon-window-close-2" />
-      </svg>
+      <X :size="18" />
     </button>
   </div>
 </template>
 
 <script setup>
+import { Minus, X } from '@lucide/vue'
 import { minWindow, closeWindow } from '@renderer/utils/ipc'
 import { onMounted, onBeforeUnmount, ref, useCssModule } from '@common/utils/vueTools'
 // import { getRandom } from '../../utils'
@@ -30,7 +27,7 @@ const handle_focus = () => {
     node.classList.remove(cssModule.hover)
   }
 }
-const getBtnEl = (el) => el.tagName == 'BUTTON' || !el ? el : getBtnEl(el.parentNode)
+const getBtnEl = (el) => el?.closest?.('button')
 const handle_mouseover = (event) => {
   const btn = getBtnEl(event.target)
   if (!btn) return
@@ -64,7 +61,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-self: flex-start;
   -webkit-app-region: no-drag;
-  height: 30px;
+  height: 32px;
 
   .btn {
     display: flex;
@@ -72,7 +69,7 @@ onBeforeUnmount(() => {
     justify-content: center;
     position: relative;
     width: 46px;
-    height: 30px;
+    height: 32px;
     background: none;
     border: none;
     outline: none;

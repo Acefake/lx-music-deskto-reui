@@ -116,7 +116,7 @@ watch(() => props.source, async(source) => {
   left: 0;
   // border-bottom: 2px solid @color-tab-border-bottom;
   // border-right: 2px solid @color-tab-border-bottom;
-  border-bottom-right-radius: 5px;
+  border-bottom-right-radius: @form-radius;
   background-color: var(--color-main-background);
   opacity: 0;
   transform: scaleY(0);

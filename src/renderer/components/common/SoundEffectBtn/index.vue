@@ -1,8 +1,6 @@
 <template>
   <button :class="$style.btn" :aria-label="$t('player__sound_effect')" @click="visible = true">
-    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="90%" viewBox="0 0 24 24" space="preserve">
-      <use xlink:href="#icon-tune-variant" />
-    </svg>
+    <SlidersHorizontal :size="20" />
   </button>
   <material-modal :show="visible" bg-close="bg-close" :teleport="teleport" @close="visible = false">
     <!-- <main :class="$style.main"> -->
@@ -23,6 +21,7 @@
 </template>
 
 <script setup>
+import { SlidersHorizontal } from '@lucide/vue'
 import { ref, watch } from '@common/utils/vueTools'
 // import useNextTogglePlay from '@renderer/utils/compositions/useNextTogglePlay'
 // import useToggleDesktopLyric from '@renderer/utils/compositions/useToggleDesktopLyric'
@@ -73,7 +72,7 @@ watch(visible, (visible) => {
   svg {
     transition: opacity @transition-fast;
     opacity: .6;
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.2));
+    stroke-width: 1.8;
   }
   &:hover {
     svg {
@@ -118,7 +117,7 @@ watch(visible, (visible) => {
     position: absolute;
     left: 50%;
     height: 100%;
-    border-left: 1px dashed var(--color-primary-light-100-alpha-700);
+    border-left: var(--divider);
   }
   // width: 400px;
 

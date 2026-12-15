@@ -7,8 +7,8 @@
       v-if="duplicateList.length" v-slot="{ item, index }" :list="duplicateList" key-name="id" :class="$style.list" style="contain: none;"
       :item-height="listItemHeight" container-class="scroll" content-class="list"
     >
-      <div :class="$style.listItem">
-        <div :class="$style.num">{{ item.index + 1 }}</div>
+      <div class="track-row" :class="$style.listItem">
+        <common-track-cover :song="item.musicInfo" @play="handlePlay(index)" />
         <div :class="$style.textContent">
           <h3 :class="$style.text" :aria-label="`${item.musicInfo.name} - ${item.musicInfo.singer}`">{{ item.musicInfo.name }} - {{ item.musicInfo.singer }}</h3>
           <h3 v-if="item.musicInfo.meta.albumName" :class="[$style.text, $style.albumName]" :aria-label="item.musicInfo.meta.albumName">{{ item.musicInfo.meta.albumName }}</h3>
@@ -157,13 +157,6 @@ export default {
   }
 }
 
-.num {
-  flex: none;
-  font-size: 12px;
-  width: 30px;
-  text-align: center;
-  color: var(--color-font-label);
-}
 
 .textContent {
   flex: auto;

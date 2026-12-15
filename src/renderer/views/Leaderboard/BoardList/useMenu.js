@@ -1,4 +1,5 @@
 import { computed, ref, reactive, nextTick } from '@common/utils/vueTools'
+import { dialog } from '@renderer/plugins/Dialog'
 import { useI18n } from '@renderer/plugins/i18n'
 import { addSongListDetail, playSongListDetail } from '../action'
 
@@ -51,15 +52,11 @@ export default ({
     hideMenu()
     if (!action) return
     // const id = `board__${this.source}__${board.id}`
-    const board = list[index]
-    switch (action.action) {
-      case 'play':
-        playSongListDetail(board.id)
-        break
-      case 'collect':
-        addSongListDetail(board.id, board.name, source)
-        break
-    }
+    const board = list.value[index]
+    const task = action.action == 'play'
+      ? playSongListDetail(board.id)
+      : addSongListDetail(board.id, board.name, source)
+    task.catch(async() => dialog(t('list__load_failed')))
   }
 
   return {
