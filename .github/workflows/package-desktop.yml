@@ -4,7 +4,6 @@ run-name: 打包 YM MUSIC · ${{ github.ref_name }}
 on:
   workflow_dispatch:
   push:
-    branches: [master, beta]
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
