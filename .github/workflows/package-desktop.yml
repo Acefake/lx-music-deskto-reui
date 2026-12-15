@@ -3,6 +3,9 @@ run-name: 打包 YM MUSIC · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master, beta]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -16,8 +19,10 @@ jobs:
         include:
           - platform: Windows-x64
             os: windows-latest
-          - platform: macOS
+            target: win32-x64
+          - platform: macOS-arm64
             os: macos-latest
+            target: darwin-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -36,20 +41,26 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: 安装依赖并准备 SQLite 预编译文件
+      - name: 核对版本
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match package.json (v$version)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: 安装依赖并检查原生模块
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           # 避免 npm 对自带预编译文件的 better-sqlite3 触发 node-gyp。
           npm ci --ignore-scripts
-          targets=(win32-x64)
-          if [[ "$RUNNER_OS" == macOS ]]; then targets=(darwin-x64 darwin-arm64); fi
-          for target in "${targets[@]}"; do
-            test -s "node_modules/better-sqlite3/prebuilds/$target.node"
-            test -s "node_modules/bufferutil/prebuilds/$target/bufferutil.node"
-            test -s "node_modules/utf-8-validate/prebuilds/$target/utf-8-validate.node"
-          done
+          test -s "node_modules/better-sqlite3/prebuilds/$TARGET.node"
+          test -s "node_modules/bufferutil/prebuilds/$TARGET/bufferutil.node"
+          test -s "node_modules/utf-8-validate/prebuilds/$TARGET/utf-8-validate.node"
           npm run postinstall
           test -s node_modules/better-sqlite3/build/Release/better_sqlite3.node
-          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       - name: 编译桌面应用
         run: npm run build
@@ -60,11 +71,9 @@ jobs:
           npm run pack:win:setup:x64
           npm run pack:win:7z:x64
 
-      - name: macOS Intel 和 Apple Silicon 磁盘映像
+      - name: macOS Apple Silicon 磁盘映像
         if: runner.os == 'macOS'
-        run: |
-          npm run pack:mac:dmg
-          npm run pack:mac:dmg:arm64
+        run: npm run pack:mac:dmg:arm64
 
       - name: 核对安装文件并生成 SHA-256 清单
         run: |
@@ -72,14 +81,17 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then
             files=("lx-music-desktop-v${VERSION}-x64-Setup.exe" "lx-music-desktop-v${VERSION}-win_x64-green.7z")
           else
-            files=("lx-music-desktop-${VERSION}-x64.dmg" "lx-music-desktop-${VERSION}-arm64.dmg")
+            files=("lx-music-desktop-${VERSION}-arm64.dmg")
           fi
           for file in "${files[@]}"; do
             test -s "build/$file" || { echo "::error::Missing or empty build/$file"; exit 1; }
             cp "build/$file" packages/
           done
           cd packages
-          openssl dgst -sha256 -r "${files[@]}" | tr -d '\r' > sha256sum.txt
+          for file in "${files[@]}"; do
+            digest=$(openssl dgst -sha256 -r "$file")
+            printf '%s *%s\n' "${digest%% *}" "$file"
+          done > sha256sum.txt
           cat sha256sum.txt
 
       - uses: actions/upload-artifact@v7
@@ -89,3 +101,34 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: packages
+
+      - name: 校验三个安装文件并汇总 SHA-256
+        shell: bash
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          win="packages/YM-MUSIC-$GITHUB_REF_NAME-Windows-x64"
+          mac="packages/YM-MUSIC-$GITHUB_REF_NAME-macOS-arm64"
+          mkdir assets
+          cp "$win/lx-music-desktop-v${version}-x64-Setup.exe" "$win/lx-music-desktop-v${version}-win_x64-green.7z" "$mac/lx-music-desktop-${version}-arm64.dmg" assets/
+          cat "$win/sha256sum.txt" "$mac/sha256sum.txt" > assets/sha256sum.txt
+          cd assets
+          diff -u sha256sum.txt <(sha256sum --binary *.exe *.7z *.dmg)
+
+      - name: 发布正式版
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "YM MUSIC $GITHUB_REF_NAME" \
+            --notes "Windows x64 提供 EXE 安装包和 7z 绿色包。macOS 的 DMG 适用于 Apple Silicon。安装文件未签名，下载后可使用 sha256sum.txt 核对完整性。"
