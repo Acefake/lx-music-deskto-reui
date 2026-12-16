@@ -65,19 +65,21 @@ export default {
     focus() {
       this.$refs.dom_input.focus()
     },
-    handleContextMenu(event) {
+    async handleContextMenu(event) {
       if (this.stopContentEventPropagation) event.stopPropagation()
       if (!this.autoPaste) return
       let dom_input = this.$refs.dom_input
-      if (dom_input.selectionStart === null) return
-      let str = clipboardReadText()
+      if (!dom_input || dom_input.selectionStart === null) return
+      const { selectionStart, selectionEnd } = dom_input
+      let str = await clipboardReadText()
+      if (!this.$refs.dom_input) return
       str = str.trim()
       str = str.replace(/\t|\r\n|\n|\r/g, ' ')
       str = str.replace(/\s+/g, ' ')
-      const text = dom_input.value
+      const text = this.$refs.dom_input.value
       // if (dom_input.selectionStart == dom_input.selectionEnd) {
-      const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
-      event.target.value = value
+      const value = text.substring(0, selectionStart) + str + text.substring(selectionEnd, text.length)
+      this.$refs.dom_input.value = value
       this.$emit('update:modelValue', value)
       // } else {
       //   clipboardWriteText(text.substring(dom_input.selectionStart, dom_input.selectionEnd))

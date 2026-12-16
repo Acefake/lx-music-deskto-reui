@@ -1,7 +1,7 @@
-const http = require('http')
-const https = require('https')
-const fs = require('fs')
-const { httpOverHttp, httpsOverHttp } = require('tunnel')
+import http from 'node:http'
+import https from 'node:https'
+import fs from 'node:fs'
+import { httpOverHttp, httpsOverHttp } from 'tunnel'
 
 const httpsRxp = /^https:/
 const getRequestAgent = (url, proxy) => {
@@ -27,7 +27,7 @@ const sendRequest = (url, proxy) => {
     : http.request(httpOptions)
 }
 
-module.exports = (url, filePath, proxy) => {
+export default (url, filePath, proxy) => {
   return new Promise((resolve) => {
     sendRequest(url, proxy)
       .on('response', response => {

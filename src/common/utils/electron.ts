@@ -1,4 +1,5 @@
-import { shell, clipboard } from 'electron'
+import { shell, clipboard, ipcRenderer } from 'electron'
+import { CMMON_EVENT_NAME } from '@common/ipcNames'
 
 
 /**
@@ -25,14 +26,21 @@ export const openUrl = async(url: string) => {
  * @param str
  */
 export const clipboardWriteText = (str: string) => {
-  clipboard.writeText(str)
+  if (process.type === 'renderer') {
+    void ipcRenderer.invoke(CMMON_EVENT_NAME.clipboard_write_text, str).catch(() => {})
+  } else {
+    void Promise.resolve(clipboard.writeText(str)).catch(() => {})
+  }
 }
 
 /**
  * 从剪贴板读取文本
  * @returns
  */
-export const clipboardReadText = (): string => {
+export const clipboardReadText = async(): Promise<string> => {
+  if (process.type === 'renderer') {
+    return await ipcRenderer.invoke(CMMON_EVENT_NAME.clipboard_read_text) as string
+  }
   return clipboard.readText()
 }
 

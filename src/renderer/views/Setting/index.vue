@@ -37,7 +37,6 @@ import SettingPlayDetail from './components/SettingPlayDetail.vue'
 import SettingDesktopLyric from './components/SettingDesktopLyric.vue'
 import SettingSearch from './components/SettingSearch.vue'
 import SettingList from './components/SettingList.vue'
-import SettingDownload from './components/SettingDownload.vue'
 import SettingSync from './components/SettingSync/index.vue'
 import SettingOpenAPI from './components/SettingOpenAPI.vue'
 import SettingHotKey from './components/SettingHotKey.vue'
@@ -58,7 +57,6 @@ export default {
     SettingDesktopLyric,
     SettingSearch,
     SettingList,
-    SettingDownload,
     SettingSync,
     SettingOpenAPI,
     SettingHotKey,
@@ -80,7 +78,7 @@ export default {
       SettingBasic: ['SettingBasic'],
       SettingPlay: ['SettingSource', 'SettingPlay'],
       SettingLyrics: ['SettingPlayDetail', 'SettingDesktopLyric'],
-      SettingLibrary: ['SettingSearch', 'SettingList', 'SettingDislike', 'SettingDownload'],
+      SettingLibrary: ['SettingSearch', 'SettingList', 'SettingDislike'],
       SettingHotKey: ['SettingHotKey'],
       SettingData: ['SettingBackup', 'SettingSync', 'SettingOther', 'SettingNetwork', 'SettingOpenAPI'],
       SettingAbout: ['SettingUpdate', 'SettingAbout'],

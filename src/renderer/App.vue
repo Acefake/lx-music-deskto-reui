@@ -85,7 +85,7 @@ body {
   box-sizing: border-box;
 }
 
-.disableAnimation *:not([data-vinyl], [data-loading-bar], [data-playback-bar]) {
+.disableAnimation *:not([data-vinyl], [data-loading-bar], [data-playback-bar], [data-playback-logo]) {
   transition: none !important;
   animation: none !important;
 }

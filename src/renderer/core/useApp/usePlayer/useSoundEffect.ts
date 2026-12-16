@@ -15,10 +15,22 @@ import {
 
 import { appSetting } from '@renderer/store/setting'
 
+const filterModules = import.meta.glob<string>('@renderer/assets/medias/filters/*.wav', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const filterUrls: Record<string, string> = Object.fromEntries(
+  Object.entries(filterModules).map(([filePath, url]) => [filePath.split('/').pop()!, url]),
+)
+
 const cache = new Map<string, AudioBuffer>()
 const loadBuffer = async(name: string) => new Promise<AudioBuffer>((resolve, reject) => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const path = require('@renderer/assets/medias/filters/' + name) as string
+  const path = filterUrls[name]
+  if (!path) {
+    reject(new Error('filter audio not found: ' + name))
+    return
+  }
   if (cache.has(path)) {
     resolve(cache.get(path)!)
     return

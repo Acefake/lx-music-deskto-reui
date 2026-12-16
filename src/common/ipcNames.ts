@@ -8,6 +8,8 @@ const modules = {
     get_system_fonts: 'get_system_fonts',
     get_app_setting: 'get_app_setting',
     set_app_setting: 'set_app_setting',
+    clipboard_read_text: 'clipboard_read_text',
+    clipboard_write_text: 'clipboard_write_text',
   },
   player: {
     invoke_play_music: 'play_music',

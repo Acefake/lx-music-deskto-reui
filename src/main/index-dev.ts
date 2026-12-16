@@ -7,7 +7,7 @@
 
 import { app } from 'electron'
 import electronDebug from 'electron-debug'
-import installExtension, { VUEJS_DEVTOOLS } from 'electron-devtools-installer'
+import { installVueDevtools } from './utils/vueDevtools'
 import { openDevTools } from './utils'
 // Install `electron-debug` with `devtron`
 electronDebug({
@@ -19,7 +19,7 @@ electronDebug({
 app.on('ready', () => {
   global.lx.event_app.on('main_window_created', (win) => {
     openDevTools(win.webContents)
-    installExtension(VUEJS_DEVTOOLS, { session: win.webContents.session })
+    installVueDevtools(win.webContents.session)
       .then((name: string) => {
         console.log(`[main window] Added Extension:  ${name}`)
       })
@@ -28,7 +28,7 @@ app.on('ready', () => {
       })
   })
   global.lx.event_app.on('desktop_lyric_window_created', (win) => {
-    installExtension(VUEJS_DEVTOOLS, { session: win.webContents.session })
+    installVueDevtools(win.webContents.session)
       .then((name: string) => {
         console.log(`[lyric window] Added Extension:  ${name}`)
       })
@@ -39,5 +39,6 @@ app.on('ready', () => {
 })
 
 // Require `main` process to boot app
-require('./index')
+// eslint-disable-next-line import/first
+import './index'
 

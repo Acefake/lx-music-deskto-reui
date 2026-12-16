@@ -1,12 +1,15 @@
-import upperFirst from 'lodash/upperFirst'
-import camelCase from 'lodash/camelCase'
-
-const requireComponent = require.context('./', true, /\.vue$/)
+const componentModules = import.meta.glob('./**/*.vue', { eager: true })
 
 const vueFileRxp = /\.vue$/
 
+const toPascalCase = str => str
+  .split(/[^a-zA-Z0-9]+/)
+  .filter(Boolean)
+  .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+  .join('')
+
 export default app => {
-  requireComponent.keys().forEach(fileName => {
+  Object.entries(componentModules).forEach(([fileName, componentConfig]) => {
     const filePath = fileName.replace(/^\.\//, '')
 
     if (!filePath.split('/').every((path, index, arr) => {
@@ -14,9 +17,7 @@ export default app => {
       return vueFileRxp.test(path) || char.toUpperCase() !== char || arr[index + 1] == 'index.vue'
     })) return
 
-    const componentConfig = requireComponent(fileName)
-
-    let componentName = upperFirst(camelCase(filePath.replace(/\.\w+$/, '')))
+    let componentName = toPascalCase(filePath.replace(/\.\w+$/, ''))
 
     if (componentName.endsWith('Index')) componentName = componentName.replace(/Index$/, '')
 

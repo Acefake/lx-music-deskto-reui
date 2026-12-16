@@ -31,7 +31,6 @@
 import {
   Play,
   Pause,
-  Download,
   ListEnd,
   FolderPlus,
   FolderInput,
@@ -54,13 +53,10 @@ import {
 import { computed } from '@common/utils/vueTools'
 import useMenuLocation from '@renderer/utils/compositions/useMenuLocation'
 
-import { appSetting } from '@renderer/store/setting'
-
 const ACTION_ICONS = {
   play: Play,
   start: Play,
   pause: Pause,
-  download: Download,
   playLater: ListEnd,
   addTo: FolderPlus,
   moveTo: FolderInput,
@@ -108,7 +104,7 @@ export default {
     const visible = computed(() => props.modelValue)
     const location = computed(() => props.xy)
     const visibleMenus = computed(() => props.menus.filter(item =>
-      !item.hide && (item.action == 'download' ? appSetting['download.enable'] : true),
+      !item.hide && item.action != 'download',
     ))
 
     const onHide = () => {

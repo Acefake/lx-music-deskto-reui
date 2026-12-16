@@ -39,7 +39,7 @@
                 <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
                 <div class="list-item-cell" style="flex: 0 0 9%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
                 <div class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
-                  <material-list-buttons :index="index" :remove-btn="false" :download-btn="assertApiSupport(item.source) && item.source != 'local'" :play-btn="checkApiSource ? assertApiSupport(item.source) : true" @btn-click="handleListBtnClick" />
+                  <material-list-buttons :index="index" :remove-btn="false" :download-btn="false" :play-btn="checkApiSource ? assertApiSupport(item.source) : true" @btn-click="handleListBtnClick" />
                 </div>
               </div>
             </template>
@@ -91,8 +91,6 @@
     <common-download-multiple-modal v-model:show="isShowDownloadMultiple" :list="selectedList" teleport="#view" @confirm="removeAllSelect" /> -->
     <common-list-add-modal v-model:show="isShowListAdd" :music-info="selectedAddMusicInfo" teleport="#view" />
     <common-list-add-multiple-modal v-model:show="isShowListAddMultiple" :music-list="selectedList" teleport="#view" @confirm="removeAllSelect" />
-    <common-download-modal v-model:show="isShowDownload" :music-info="selectedDownloadMusicInfo" teleport="#view" />
-    <common-download-multiple-modal v-model:show="isShowDownloadMultiple" :list="selectedList" teleport="#view" @confirm="removeAllSelect" />
     <base-menu v-model="isShowItemMenu" :menus="menus" :xy="menuLocation" item-name="name" @menu-click="handleMenuClick" />
   </div>
 </template>
@@ -106,7 +104,6 @@ import { ref } from '@common/utils/vueTools'
 import useList from './useList'
 import useMenu from './useMenu'
 import usePlay from './usePlay'
-import useMusicDownload from './useMusicDownload'
 import useMusicAdd from './useMusicAdd'
 import useMusicActions from './useMusicActions'
 import { appSetting } from '@renderer/store/setting'
@@ -178,13 +175,6 @@ export default {
     } = useMusicAdd({ selectedList, props })
 
     const {
-      isShowDownload,
-      isShowDownloadMultiple,
-      selectedDownloadMusicInfo,
-      handleShowDownloadModal,
-    } = useMusicDownload({ selectedList, props })
-
-    const {
       handleSearch,
       handleOpenMusicDetail,
       handleDislikeMusic,
@@ -201,7 +191,6 @@ export default {
       assertApiSupport,
       emit,
 
-      handleShowDownloadModal,
       handlePlayMusic,
       handlePlayMusicLater,
       handleSearch,
@@ -216,6 +205,8 @@ export default {
       doubleClickPlay(index)
     }
     const handleListItemRightClick = (event, index) => {
+      event.preventDefault()
+      event.stopPropagation()
       rightClickSelectedIndex.value = index
       showMenu(event, props.list[index], index)
     }
@@ -225,7 +216,10 @@ export default {
       menuClick(action, index)
     }
     const handleListRightClick = (event) => {
-      if (!event.target.classList.contains('select')) return
+      if (!event.target.closest?.('.select')) return
+      const selection = window.getSelection()?.toString() ?? ''
+      if (!selection.trim().length) return
+      event.preventDefault()
       event.stopImmediatePropagation()
       let classList = dom_listContent.value.classList
       classList.add('copying')
@@ -237,11 +231,8 @@ export default {
         clipboardWriteText(str)
       })
     }
-    const handleListBtnClick = ({ action, index }) => {
+    const handleListBtnClick = ({ action, index, event }) => {
       switch (action) {
-        case 'download':
-          handleShowDownloadModal(index, true)
-          break
         case 'play':
           void handlePlayMusic(index, true)
           break
@@ -251,6 +242,19 @@ export default {
         case 'listAdd':
           handleShowMusicAddModal(index, true)
           break
+        case 'more': {
+          if (isShowItemMenu.value && rightClickSelectedIndex.value === index) {
+            handleMenuClick(null)
+            return
+          }
+          const rect = event?.currentTarget?.getBoundingClientRect?.()
+          const menuEvent = rect
+            ? { pageX: rect.left + window.scrollX, pageY: rect.bottom + window.scrollY + 4 }
+            : event
+          rightClickSelectedIndex.value = index
+          showMenu(menuEvent, props.list[index], index)
+          break
+        }
       }
     }
     const scrollToTop = () => {
@@ -280,10 +284,6 @@ export default {
       isShowListAdd,
       isShowListAddMultiple,
       selectedAddMusicInfo,
-
-      isShowDownload,
-      isShowDownloadMultiple,
-      selectedDownloadMusicInfo,
 
       scrollToTop,
       actionButtonsVisible,

@@ -1,11 +1,11 @@
-const path = require('path')
-const fs = require('fs/promises')
-const getImgSize = require('image-size')
-const download = require('./downloader')
+import path from 'node:path'
+import fs from 'node:fs/promises'
+import getImgSize from 'image-size'
+import download from './downloader'
 
 const extReg = /^(\.(?:jpe?g|png)).*$/
 
-module.exports = async(filePath, meta, proxy) => {
+export default async(filePath, meta, proxy) => {
   const { updateFile } = await import('music-metadata/node')
   const patch = {
     title: meta.title,

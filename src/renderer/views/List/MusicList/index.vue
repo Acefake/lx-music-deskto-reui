@@ -1,5 +1,9 @@
 <template>
   <div :class="$style.list">
+    <h1 :class="$style.playlistTitle">
+      <span :title="playlistName">{{ playlistName }}</span>
+      <small>({{ list.length }})</small>
+    </h1>
     <div class="thead">
       <table>
         <thead>
@@ -39,7 +43,7 @@
           <div class="list-item-cell" style="flex: 0 0 22%;"><span class="select" :aria-label="item.meta.albumName">{{ item.meta.albumName }}</span></div>
           <div class="list-item-cell" style="flex: 0 0 9%;"><span class="no-select">{{ item.interval || '--/--' }}</span></div>
           <div class="list-item-cell" style="flex: 0 0 16%; padding-left: 0; padding-right: 0;">
-            <material-list-buttons :index="index" :download-btn="assertApiSupport(item.source) && item.source != 'local'" @btn-click="handleListBtnClick" />
+            <material-list-buttons :index="index" :download-btn="false" @btn-click="handleListBtnClick" />
           </div>
         </div>
       </base-virtualized-list>
@@ -76,8 +80,6 @@
       v-model:show="isShowListAddMultiple" :from-list-id="listId"
       :is-move="isMoveMultiple" :music-list="selectedList" :exclude-list-id="excludeListIds" teleport="#view" @confirm="removeAllSelect"
     />
-    <common-download-modal v-model:show="isShowDownload" :music-info="selectedDownloadMusicInfo" teleport="#view" :list-id="listId" />
-    <common-download-multiple-modal v-model:show="isShowDownloadMultiple" :list="selectedList" teleport="#view" :list-id="listId" @confirm="removeAllSelect" />
     <search-list :list="list" :visible="isShowSearchBar" @action="handleMusicSearchAction" />
     <music-sort-modal v-model:show="isShowMusicSortModal" :music-info="selectedSortMusicInfo" :selected-num="selectedNum" @confirm="sortMusic" />
     <music-toggle-modal v-model:show="isShowMusicToggleModal" :music-info="selectedToggleMusicInfo" @toggle="toggleSource" />
@@ -96,7 +98,6 @@ import useListInfo from './useListInfo'
 import useList from './useList'
 import useMenu from './useMenu'
 import usePlay from './usePlay'
-import useMusicDownload from './useMusicDownload'
 import useMusicAdd from './useMusicAdd'
 import useSort from './useSort'
 import useMusicActions from './useMusicActions'
@@ -104,6 +105,7 @@ import useSearch from './useSearch'
 import useListScroll from './useListScroll'
 import useMusicToggle from './useMusicToggle'
 import { appSetting } from '@renderer/store/setting'
+import { defaultList, loveList, tempList, userLists } from '@renderer/store/list/state'
 export default {
   name: 'MusicList',
   components: {
@@ -171,13 +173,6 @@ export default {
     } = useMusicAdd({ selectedList, list })
 
     const {
-      isShowDownload,
-      isShowDownloadMultiple,
-      selectedDownloadMusicInfo,
-      handleShowDownloadModal,
-    } = useMusicDownload({ selectedList, list })
-
-    const {
       isShowMusicSortModal,
       selectedNum,
       selectedSortMusicInfo,
@@ -210,7 +205,6 @@ export default {
       assertApiSupport,
       emit,
 
-      handleShowDownloadModal,
       handlePlayMusic,
       handlePlayMusicLater,
       handleShowMusicToggleModal,
@@ -243,6 +237,8 @@ export default {
       doubleClickPlay(index)
     }
     const handleListItemRightClick = (event, index) => {
+      event.preventDefault()
+      event.stopPropagation()
       rightClickSelectedIndex.value = index
       showMenu(event, list.value[index], index)
     }
@@ -252,7 +248,10 @@ export default {
       menuClick(action, index)
     }
     const handleListRightClick = (event) => {
-      if (!event.target.classList.contains('select')) return
+      if (!event.target.closest?.('.select')) return
+      const selection = window.getSelection()?.toString() ?? ''
+      if (!selection.trim().length) return
+      event.preventDefault()
       event.stopImmediatePropagation()
       let classList = dom_listContent.value.classList
       classList.add('copying')
@@ -264,11 +263,8 @@ export default {
         clipboardWriteText(str)
       })
     }
-    const handleListBtnClick = ({ action, index }) => {
+    const handleListBtnClick = ({ action, index, event }) => {
       switch (action) {
-        case 'download':
-          handleShowDownloadModal(index, true)
-          break
         case 'play':
           handlePlayMusic(index, true)
           break
@@ -278,6 +274,19 @@ export default {
         case 'listAdd':
           handleShowMusicAddModal(index, true)
           break
+        case 'more': {
+          if (isShowItemMenu.value && rightClickSelectedIndex.value === index) {
+            handleMenuClick(null)
+            return
+          }
+          const rect = event?.currentTarget?.getBoundingClientRect?.()
+          const menuEvent = rect
+            ? { pageX: rect.left + window.scrollX, pageY: rect.bottom + window.scrollY + 4 }
+            : event
+          rightClickSelectedIndex.value = index
+          showMenu(menuEvent, list.value[index], index)
+          break
+        }
       }
     }
     const scrollToTop = () => {
@@ -317,10 +326,6 @@ export default {
       selectedSortMusicInfo,
       sortMusic,
 
-      isShowDownload,
-      isShowDownloadMultiple,
-      selectedDownloadMusicInfo,
-
       scrollToTop,
 
       isShowSearchBar,
@@ -340,6 +345,14 @@ export default {
       selectedToggleMusicInfo,
       toggleSource,
     }
+  },
+  computed: {
+    playlistName() {
+      if (this.listId == defaultList.id) return this.$t(defaultList.name)
+      if (this.listId == loveList.id) return this.$t(loveList.name)
+      if (this.listId == tempList.id) return tempList.name
+      return userLists.find(list => list.id == this.listId)?.name ?? this.$t('reui_lists')
+    },
   },
 }
 </script>
@@ -370,6 +383,18 @@ export default {
       display: inline-block;
     }
   }
+}
+.playlistTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  margin: 6px 6px 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  span { min-width: 0; .mixin-ellipsis-1(); }
+  small { flex: none; font-size: 14px; font-weight: 400; opacity: .65; }
 }
 .content {
   min-height: 0;

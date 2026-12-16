@@ -63,9 +63,7 @@ export const createWindow = async(userApi: LX.UserApi.UserApiInfo) => {
     // eslint-disable-next-line require-atomic-updates
     html = await fs.promises.readFile(path.join(dir, 'renderer/user-api.html'), 'utf8')
   }
-  const preloadUrl = process.env.NODE_ENV !== 'production'
-    ? `${path.join(__dirname, '../dist/user-api-preload.js')}`
-    : `${path.join(__dirname, 'user-api-preload.js')}`
+  const preloadUrl = path.join(__dirname, 'user-api-preload.js')
   // console.log(preloadUrl)
 
   /**

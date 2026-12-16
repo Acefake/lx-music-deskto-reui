@@ -110,7 +110,7 @@ defineExpose({
   box-sizing: border-box;
   padding: 15px 15px 0;
 
-  ul {
+  > ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
     gap: 18px;

@@ -1,8 +1,11 @@
 //! 更新默认主题配置后，需要执行 npm run build:theme 重新构建index.json
 
-const fs = require('fs')
-const path = require('path')
-const { createThemeColors } = require('./utils')
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createThemeColors } from './utils.js'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const defaultThemes = [
   {

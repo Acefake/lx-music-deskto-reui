@@ -65,15 +65,6 @@ export default {
           enable: true,
         },
         {
-          to: '/download',
-          tips: t('download'),
-          icon: '#icon-download-2',
-          iconSize: '0 0 425.2 425.2',
-          size,
-          enable: appSetting['download.enable'],
-          name: 'Download',
-        },
-        {
           to: '/setting',
           tips: t('setting'),
           icon: '#icon-setting',

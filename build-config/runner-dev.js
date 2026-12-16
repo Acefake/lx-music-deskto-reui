@@ -3,169 +3,98 @@ process.env.NODE_ENV = 'development'
 const chalk = require('chalk')
 const electron = require('electron')
 const path = require('path')
-// const { say } = require('cfonts')
 const { spawn } = require('child_process')
-const webpack = require('webpack')
-const WebpackDevServer = require('webpack-dev-server')
-const HtmlWebpackPlugin = require('html-webpack-plugin')
-const webpackHotMiddleware = require('webpack-hot-middleware')
-
-const mainConfig = require('./main/webpack.config.dev')
-const rendererConfig = require('./renderer/webpack.config.dev')
-const rendererLyricConfig = require('./renderer-lyric/webpack.config.dev')
-const rendererScriptConfig = require('./renderer-scripts/webpack.config.dev')
 const { Arch } = require('electron-builder')
 const replaceLib = require('./build-before-pack')
 const treeKill = require('tree-kill')
 const { debounce } = require('./utils')
 
+const createMainConfig = require('./vite/main.config')
+const createRendererConfig = require('./vite/renderer.config')
+const createRendererLyricConfig = require('./vite/renderer-lyric.config')
+const createRendererScriptsConfig = require('./vite/renderer-scripts.config')
+
 let electronProcess = null
-let hotMiddlewareRenderer
-let hotMiddlewareRendererLyric
+const devServers = []
+const watchers = []
 
-
-function startRenderer() {
-  return new Promise((resolve, reject) => {
-    // rendererConfig.entry.renderer = [path.join(__dirname, 'dev-client')].concat(rendererConfig.entry.renderer)
-    // rendererConfig.mode = 'development'
-    const compiler = webpack(rendererConfig)
-    hotMiddlewareRenderer = webpackHotMiddleware(compiler, {
-      log: false,
-      heartbeat: 2500,
-    })
-
-    compiler.hooks.compilation.tap('compilation', compilation => {
-      // console.log(Object.keys(compilation.hooks))
-      HtmlWebpackPlugin.getHooks(compilation).beforeEmit.tapAsync('html-webpack-plugin-after-emit', (data, cb) => {
-        hotMiddlewareRenderer.publish({ action: 'reload' })
-        cb()
-      })
-    })
-
-    // compiler.hooks.done.tap('done', stats => {
-    //   // logStats('Renderer', 'Compile done')
-    //   // logStats('Renderer', stats)
-    // })
-
-    const server = new WebpackDevServer({
-      port: 9080,
-      hot: true,
-      historyApiFallback: true,
-      static: {
-        directory: path.join(__dirname, '../src/common/theme/images'),
-        publicPath: '/theme_images',
-      },
-      client: {
-        logging: 'warn',
-        overlay: true,
-      },
-      setupMiddlewares(middlewares, devServer) {
-        devServer.app.use(hotMiddlewareRenderer)
-        setImmediate(() => {
-          devServer.middleware.waitUntilValid(resolve)
-        })
-
-        return middlewares
-      },
-    }, compiler)
-
-    server.start()
-  })
+async function startRenderer(vite) {
+  const server = await vite.createServer(createRendererConfig('development'))
+  await server.listen()
+  devServers.push(server)
 }
 
-function startRendererLyric() {
-  return new Promise((resolve, reject) => {
-    // rendererConfig.entry.renderer = [path.join(__dirname, 'dev-client')].concat(rendererConfig.entry.renderer)
-    // rendererConfig.mode = 'development'
-    const compiler = webpack(rendererLyricConfig)
-    hotMiddlewareRendererLyric = webpackHotMiddleware(compiler, {
-      log: false,
-      heartbeat: 2500,
-    })
-
-    compiler.hooks.compilation.tap('compilation', compilation => {
-      // console.log(Object.keys(compilation.hooks))
-      HtmlWebpackPlugin.getHooks(compilation).beforeEmit.tapAsync('html-webpack-plugin-after-emit', (data, cb) => {
-        hotMiddlewareRendererLyric.publish({ action: 'reload' })
-        cb()
-      })
-    })
-
-    // compiler.hooks.done.tap('done', stats => {
-    //   // logStats('Renderer', 'Compile done')
-    //   // logStats('Renderer', stats)
-    // })
-
-    const server = new WebpackDevServer({
-      port: 9081,
-      hot: true,
-      historyApiFallback: true,
-      // static: {
-      //   directory: path.join(__dirname, '../'),
-      // },
-      client: {
-        logging: 'warn',
-        overlay: true,
-      },
-      setupMiddlewares(middlewares, devServer) {
-        devServer.app.use(hotMiddlewareRenderer)
-        setImmediate(() => {
-          devServer.middleware.waitUntilValid(resolve)
-        })
-        return middlewares
-      },
-    }, compiler)
-
-    server.start()
-  })
+async function startRendererLyric(vite) {
+  const server = await vite.createServer(createRendererLyricConfig('development'))
+  await server.listen()
+  devServers.push(server)
 }
 
-function startRendererScripts() {
-  return new Promise((resolve, reject) => {
-    // mainConfig.entry.main = [path.join(__dirname, '../src/main/index.dev.js')].concat(mainConfig.entry.main)
-    // mainConfig.mode = 'development'
-    const compiler = webpack(rendererScriptConfig)
+async function startRendererScripts(vite) {
+  const baseConfig = createRendererScriptsConfig('development')
+  const watcher = await vite.build({
+    ...baseConfig,
+    logLevel: 'warn',
+    build: {
+      ...baseConfig.build,
+      watch: {},
+    },
+  })
+  watchers.push(watcher)
 
-    compiler.watch({}, (err, stats) => {
-      if (err) {
-        console.log(err)
-        return
+  return new Promise((resolve, reject) => {
+    let firstRun = true
+    watcher.on('event', (event) => {
+      if (event.code === 'BUNDLE_END') {
+        if (firstRun) {
+          firstRun = false
+          resolve()
+        }
+      } else if (event.code === 'ERROR') {
+        console.error(event.error)
+        if (firstRun) {
+          firstRun = false
+          reject(event.error)
+        }
       }
-      resolve()
     })
   })
 }
 
-function startMain() {
-  let firstRun = true
+async function startMain(vite) {
+  const runElectronDelay = debounce(startElectron, 200)
+  const baseConfig = createMainConfig('development')
+  const watcher = await vite.build({
+    ...baseConfig,
+    logLevel: 'warn',
+    build: {
+      ...baseConfig.build,
+      watch: {},
+    },
+  })
+  watchers.push(watcher)
+
   return new Promise((resolve, reject) => {
-    // mainConfig.entry.main = [path.join(__dirname, '../src/main/index.dev.js')].concat(mainConfig.entry.main)
-    // mainConfig.mode = 'development'
-    const runElectronDelay = debounce(startElectron, 200)
-    const compiler = webpack(mainConfig)
-
-    compiler.hooks.watchRun.tapAsync('watch-run', (compilation, done) => {
-      hotMiddlewareRenderer.publish({ action: 'compiling' })
-      hotMiddlewareRendererLyric.publish({ action: 'compiling' })
-      done()
-    })
-
-    compiler.watch({}, (err, stats) => {
-      if (err) {
-        console.log(err)
-        reject(err)
-        return
+    let firstRun = true
+    watcher.on('event', (event) => {
+      if (event.code === 'BUNDLE_END') {
+        if (electronProcess) {
+          electronProcess.removeAllListeners()
+          treeKill(electronProcess.pid)
+        }
+        if (firstRun) {
+          firstRun = false
+          resolve()
+        } else {
+          runElectronDelay()
+        }
+      } else if (event.code === 'ERROR') {
+        console.error(event.error)
+        if (firstRun) {
+          firstRun = false
+          reject(event.error)
+        }
       }
-
-      // logStats('Main', stats)
-      if (electronProcess) {
-        electronProcess.removeAllListeners()
-        treeKill(electronProcess.pid)
-      }
-      if (firstRun) {
-        firstRun = false
-        resolve()
-      } else runElectronDelay()
     })
   })
 }
@@ -173,18 +102,19 @@ function startMain() {
 function startElectron() {
   let args = [
     '--inspect=5858',
-    // 'NODE_ENV=development',
     path.join(__dirname, '../dist/main.js'),
   ]
 
-  // detect yarn or npm and process commandline args accordingly
-  if (process.env.npm_execpath.endsWith('yarn.js')) {
+  if (process.env.npm_execpath?.endsWith('yarn.js')) {
     args = args.concat(process.argv.slice(3))
-  } else if (process.env.npm_execpath.endsWith('npm-cli.js')) {
+  } else if (process.env.npm_execpath?.endsWith('npm-cli.js')) {
     args = args.concat(process.argv.slice(2))
   }
 
-  electronProcess = spawn(electron, args)
+  const env = { ...process.env }
+  delete env.ELECTRON_RUN_AS_NODE
+
+  electronProcess = spawn(electron, args, { env })
 
   electronProcess.stdout.on('data', data => {
     electronLog(data, 'blue')
@@ -194,7 +124,12 @@ function startElectron() {
   })
 
   electronProcess.on('close', () => {
-    process.exit()
+    Promise.all([
+      ...devServers.map((s) => s.close().catch(() => {})),
+      ...watchers.map((w) => w.close().catch(() => {})),
+    ]).finally(() => {
+      process.exit()
+    })
   })
 }
 
@@ -216,7 +151,7 @@ function electronLog(data, color) {
   }
 }
 
-function init() {
+async function init() {
   const Spinnies = require('spinnies')
   const spinners = new Spinnies({ color: 'blue' })
   spinners.add('main', { text: 'main compiling' })
@@ -229,22 +164,26 @@ function init() {
   function handleFail(name) {
     spinners.fail(name, { text: name + ' compile fail!' })
   }
-  replaceLib({ electronPlatformName: process.platform, arch: Arch[process.arch] })
+  await replaceLib({ electronPlatformName: process.platform, arch: Arch[process.arch] })
+  const vite = await import('vite')
 
   Promise.all([
-    startRenderer().then(() => handleSuccess('renderer')).catch((err) => {
+    startRenderer(vite).then(() => handleSuccess('renderer')).catch((err) => {
       console.error(err.message)
       return handleFail('renderer')
     }),
-    startRendererLyric().then(() => handleSuccess('renderer-lyric')).catch((err) => {
+    startRendererLyric(vite).then(() => handleSuccess('renderer-lyric')).catch((err) => {
       console.error(err.message)
       return handleFail('renderer-lyric')
     }),
-    startRendererScripts().then(() => handleSuccess('renderer-scripts')).catch((err) => {
+    startRendererScripts(vite).then(() => handleSuccess('renderer-scripts')).catch((err) => {
       console.error(err.message)
       return handleFail('renderer-scripts')
     }),
-    startMain().then(() => handleSuccess('main')).catch(() => handleFail('main')),
+    startMain(vite).then(() => handleSuccess('main')).catch((err) => {
+      console.error(err.message)
+      return handleFail('main')
+    }),
   ]).then(startElectron).catch(err => {
     console.error(err)
   })

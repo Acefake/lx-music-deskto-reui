@@ -1,17 +1,24 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
 // import Vue from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
+import Artist from './views/Artist.vue'
+import Explore from './views/Explore.vue'
+import Search from './views/Search/index.vue'
+import SongList from './views/songList/List/index.vue'
+import SongListDetail from './views/songList/Detail/index.vue'
+import Leaderboard from './views/Leaderboard/index.vue'
+import List from './views/List/index.vue'
+import Setting from './views/Setting/index.vue'
 
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/artist', name: 'Artist', component: require('./views/Artist.vue').default },
-    { path: '/explore', name: 'Explore', component: require('./views/Explore.vue').default },
+    { path: '/artist', name: 'Artist', component: Artist },
+    { path: '/explore', name: 'Explore', component: Explore },
     {
       path: '/search',
       name: 'Search',
-      component: require('./views/Search/index.vue').default,
+      component: Search,
       meta: {
         name: 'Search',
       },
@@ -19,7 +26,7 @@ const router = createRouter({
     {
       path: '/songList/list',
       name: 'SongList',
-      component: require('./views/songList/List/index.vue').default,
+      component: SongList,
       meta: {
         name: 'SongList',
       },
@@ -27,7 +34,7 @@ const router = createRouter({
     {
       path: '/songList/detail',
       name: 'SongListDetail',
-      component: require('./views/songList/Detail/index.vue').default,
+      component: SongListDetail,
       meta: {
         name: 'SongList',
       },
@@ -35,7 +42,7 @@ const router = createRouter({
     {
       path: '/leaderboard',
       name: 'Leaderboard',
-      component: require('./views/Leaderboard/index.vue').default,
+      component: Leaderboard,
       meta: {
         name: 'Leaderboard',
       },
@@ -43,23 +50,15 @@ const router = createRouter({
     {
       path: '/list',
       name: 'List',
-      component: require('./views/List/index.vue').default,
+      component: List,
       meta: {
         name: 'List',
       },
     },
     {
-      path: '/download',
-      name: 'Download',
-      component: require('./views/Download/index.vue').default,
-      meta: {
-        name: 'Download',
-      },
-    },
-    {
       path: '/setting',
       name: 'Setting',
-      component: require('./views/Setting/index.vue').default,
+      component: Setting,
       meta: {
         name: 'Setting',
       },

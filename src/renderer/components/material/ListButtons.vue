@@ -1,41 +1,39 @@
 <template>
   <div :class="$style.btns">
-    <button v-if="playBtn" type="button" :aria-label="$t('list__play')" @contextmenu.capture.stop @click.stop="handleClick('play')">
+    <button v-if="playBtn" type="button" :aria-label="$t('list__play')" @contextmenu.capture.stop @click.stop="handleClick('play', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 287.386 287.386" space="preserve">
         <use xlink:href="#icon-testPlay" />
       </svg>
     </button>
-    <button v-if="listAddBtn" type="button" :aria-label="$t('list__add_to')" @contextmenu.capture.stop @click.stop="handleClick('listAdd')">
+    <button v-if="listAddBtn" type="button" :aria-label="$t('list__add_to')" @contextmenu.capture.stop @click.stop="handleClick('listAdd', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 42 42" space="preserve">
         <use xlink:href="#icon-addTo" />
       </svg>
     </button>
-    <button v-if="downloadBtn && appSetting['download.enable']" type="button" :aria-label="$t('list__download')" @contextmenu.capture.stop @click.stop="handleClick('download')">
-      <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 475.078 475.077" space="preserve">
-        <use xlink:href="#icon-download" />
-      </svg>
+    <button v-if="moreBtn" type="button" :aria-label="$t('reui_more')" @contextmenu.capture.stop @click.stop="handleClick('more', $event)">
+      <Ellipsis :size="16" :stroke-width="2.1" />
     </button>
-    <button v-if="startBtn" type="button" :aria-label="$t('list__start')" @contextmenu.capture.stop @click.stop="handleClick('start')">
+    <button v-if="startBtn" type="button" :aria-label="$t('list__start')" @contextmenu.capture.stop @click.stop="handleClick('start', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
         <use xlink:href="#icon-play" />
       </svg>
     </button>
-    <button v-if="pauseBtn" type="button" :aria-label="$t('list__pause')" @contextmenu.capture.stop @click.stop="handleClick('pause')">
+    <button v-if="pauseBtn" type="button" :aria-label="$t('list__pause')" @contextmenu.capture.stop @click.stop="handleClick('pause', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 1024 1024" space="preserve">
         <use xlink:href="#icon-pause" />
       </svg>
     </button>
-    <button v-if="fileBtn" type="button" :aria-label="$t('list__file')" @contextmenu.capture.stop @click.stop="handleClick('file')">
+    <button v-if="fileBtn" type="button" :aria-label="$t('list__file')" @contextmenu.capture.stop @click.stop="handleClick('file', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="-61 0 512 512" space="preserve">
         <use xlink:href="#icon-musicFile" />
       </svg>
     </button>
-    <button v-if="searchBtn" type="button" :aria-label="$t('list__search')" @contextmenu.capture.stop @click.stop="handleClick('search')">
+    <button v-if="searchBtn" type="button" :aria-label="$t('list__search')" @contextmenu.capture.stop @click.stop="handleClick('search', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 30.239 30.239" space="preserve">
         <use xlink:href="#icon-search" />
       </svg>
     </button>
-    <button v-if="removeBtn" type="button" :aria-label="$t('list__remove')" @click.stop="handleClick('remove')">
+    <button v-if="removeBtn" type="button" :aria-label="$t('list__remove')" @click.stop="handleClick('remove', $event)">
       <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 212.982 212.982" space="preserve">
         <use xlink:href="#icon-delete" />
       </svg>
@@ -44,9 +42,12 @@
 </template>
 
 <script>
-import { appSetting } from '@renderer/store/setting'
+import { Ellipsis } from '@lucide/vue'
 
 export default {
+  components: {
+    Ellipsis,
+  },
   props: {
     index: {
       type: Number,
@@ -66,13 +67,17 @@ export default {
     },
     downloadBtn: {
       type: Boolean,
-      default: true,
+      default: false,
     },
     playBtn: {
       type: Boolean,
       default: true,
     },
     listAddBtn: {
+      type: Boolean,
+      default: true,
+    },
+    moreBtn: {
       type: Boolean,
       default: true,
     },
@@ -86,14 +91,9 @@ export default {
     },
   },
   emits: ['btn-click'],
-  setup() {
-    return {
-      appSetting,
-    }
-  },
   methods: {
-    handleClick(action) {
-      this.$emit('btn-click', { action, index: this.index })
+    handleClick(action, event) {
+      this.$emit('btn-click', { action, index: this.index, event })
     },
   },
 }
@@ -104,15 +104,20 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .btns {
+  display: inline-flex;
+  align-items: center;
   line-height: 1.2;
 
   button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background-color: transparent;
     border: none;
     border-radius: @form-radius;
     margin-right: 5px;
     cursor: pointer;
-    padding: 4px 7px;
+    padding: 5px 7px;
     color: var(--color-button-font);
     outline: none;
     transition: background-color 0.2s ease;

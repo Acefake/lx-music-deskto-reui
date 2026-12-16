@@ -1,5 +1,8 @@
+import pitchShifterWorkletUrl from './pitch-shifter/phase-vocoder.js?worker&url'
+
 interface HTMLAudioElementChrome extends HTMLAudioElement {
   setSinkId: (id: string) => Promise<void>
+  captureStream?: () => MediaStream
 }
 let audio: HTMLAudioElementChrome | null = null
 let audioContext: AudioContext
@@ -222,6 +225,9 @@ export const setMaxOutputChannelCount = (enable: boolean) => {
   }
 }
 
+/** Capture a private audio track without routing playback through Web Audio. */
+export const capturePlaybackStream = (): MediaStream | null => audio?.captureStream?.() ?? null
+
 export const getAnalyser = (): AnalyserNode | null => {
   initAdvancedAudioFeatures()
   return analyser
@@ -366,11 +372,7 @@ const loadPitchShifterNode = () => {
   pitchShifterNodeLoadStatus = 'loading'
   initAdvancedAudioFeatures()
   // source -> analyser -> biquadFilter -> audioWorklet(pitch shifter) -> [(convolver & convolverSource)->convolverDynamicsCompressor] -> panner -> gain
-  void audioContext.audioWorklet.addModule(new URL(
-    /* webpackChunkName: 'pitch_shifter.audioWorklet' */
-    './pitch-shifter/phase-vocoder.js',
-    import.meta.url,
-  )).then(() => {
+  void audioContext.audioWorklet.addModule(pitchShifterWorkletUrl).then(() => {
     console.log('pitch shifter audio worklet loaded')
     // https://github.com/olvb/phaze/issues/26#issuecomment-1574629971
     pitchShifterNode = new AudioWorkletNode(audioContext, 'phase-vocoder-processor', { outputChannelCount: [2] })

@@ -1,8 +1,8 @@
-const path = require('path')
-const mp3Meta = require('./mp3Meta')
-const flacMeta = require('./flacMeta')
+import path from 'node:path'
+import mp3Meta from './mp3Meta'
+import flacMeta from './flacMeta'
 
-exports.setMeta = (filePath, meta, proxy) => {
+export const setMeta = (filePath, meta, proxy) => {
   switch (path.extname(filePath)) {
     case '.mp3':
       mp3Meta(filePath, meta, proxy).catch(err => console.error(err))

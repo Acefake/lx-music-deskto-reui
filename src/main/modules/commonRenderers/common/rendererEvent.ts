@@ -1,3 +1,4 @@
+import { clipboard } from 'electron'
 import { mainHandle, mainOn } from '@common/mainIpc'
 import { CMMON_EVENT_NAME } from '@common/ipcNames'
 import { getFonts } from '@main/utils/fontManage'
@@ -21,6 +22,14 @@ export default () => {
 
   mainHandle<string[]>(CMMON_EVENT_NAME.get_system_fonts, async() => {
     return getFonts()
+  })
+
+  mainHandle<string>(CMMON_EVENT_NAME.clipboard_read_text, async() => {
+    return clipboard.readText()
+  })
+
+  mainHandle<string>(CMMON_EVENT_NAME.clipboard_write_text, async({ params: text }) => {
+    await clipboard.writeText(text)
   })
 }
 

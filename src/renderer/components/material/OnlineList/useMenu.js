@@ -8,7 +8,6 @@ export default ({
   assertApiSupport,
   emit,
 
-  handleShowDownloadModal,
   handlePlayMusic,
   handlePlayMusicLater,
   handleSearch,
@@ -20,7 +19,6 @@ export default ({
     play: true,
     addTo: true,
     playLater: true,
-    download: true,
     search: true,
     sourceDetail: true,
     dislike: true,
@@ -35,11 +33,6 @@ export default ({
         name: t('list__play'),
         action: 'play',
         disabled: !itemMenuControl.play,
-      },
-      {
-        name: t('list__download'),
-        action: 'download',
-        disabled: !itemMenuControl.download,
       },
       {
         name: t('list__play_later'),
@@ -73,10 +66,6 @@ export default ({
 
   const showMenu = (event, musicInfo) => {
     itemMenuControl.sourceDetail = !!musicSdk[musicInfo.source]?.getMusicDetailPageUrl
-    // this.listMenu.itemMenuControl.play =
-    //   this.listMenu.itemMenuControl.playLater =
-    itemMenuControl.download = assertApiSupport(musicInfo.source) && musicInfo.source != 'local'
-
     itemMenuControl.dislike = !hasDislike(musicInfo)
 
     if (props.checkApiSource) {
@@ -105,9 +94,6 @@ export default ({
     if (!action) return
 
     switch (action.action) {
-      case 'download':
-        handleShowDownloadModal(index)
-        break
       case 'play':
         handlePlayMusic(index)
         break

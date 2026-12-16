@@ -180,13 +180,16 @@ export default {
         this.selectIndex = -1
       }
     },
-    handleContextMenu() {
-      let str = clipboardReadText()
+    async handleContextMenu() {
+      let dom_input = this.$refs.dom_input
+      if (!dom_input || dom_input.selectionStart === null) return
+      const { selectionStart, selectionEnd } = dom_input
+      let str = await clipboardReadText()
+      if (!this.$refs.dom_input) return
       str = str.trim()
       str = str.replace(/\t|\r\n|\n|\r/g, ' ')
       str = str.replace(/\s+/g, ' ')
-      let dom_input = this.$refs.dom_input
-      this.text = this.text.substring(0, dom_input.selectionStart) + str + this.text.substring(dom_input.selectionEnd, this.text.length)
+      this.text = this.text.substring(0, selectionStart) + str + this.text.substring(selectionEnd, this.text.length)
       this.$emit('update:modelValue', this.text)
     },
     handleClearList() {

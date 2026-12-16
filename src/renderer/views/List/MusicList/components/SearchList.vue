@@ -196,15 +196,18 @@ export default {
       } else return
       this.$refs.dom_scrollContainer.scrollTo(0, top)
     },
-    handleContextMenu() {
-      let str = clipboardReadText()
+    async handleContextMenu() {
+      let dom_input = this.$refs.dom_input
+      if (!dom_input || dom_input.selectionStart === null) return
+      const { selectionStart, selectionEnd } = dom_input
+      let str = await clipboardReadText()
+      if (!this.$refs.dom_input) return
       str = str.trim()
       str = str.replace(/\t|\r\n|\n|\r/g, ' ')
       str = str.replace(/\s+/g, ' ')
-      let dom_input = this.$refs.dom_input
-      const text = dom_input.value
+      const text = this.$refs.dom_input.value
       // if (dom_input.selectionStart == dom_input.selectionEnd) {
-      const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
+      const value = text.substring(0, selectionStart) + str + text.substring(selectionEnd, text.length)
       // event.target.value = value
       this.text = value
       // } else {
