@@ -3,6 +3,8 @@ import { createApp } from 'vue'
 
 
 const defaultOptions = {
+  title: '',
+  type: '',
   message: '',
   teleport: '#root',
   showCancel: false,
@@ -12,7 +14,7 @@ const defaultOptions = {
 }
 
 export const dialog = function(options) {
-  const { message, showCancel, cancelButtonText, confirmButtonText, teleport, selection } =
+  const { title, type, message, showCancel, cancelButtonText, confirmButtonText, teleport, selection } =
     Object.assign({}, defaultOptions, typeof options == 'string' ? { message: options } : options || {})
   return new Promise((resolve, reject) => {
     let app = createApp(Dialog, {
@@ -26,6 +28,8 @@ export const dialog = function(options) {
 
     // 属性设置
     instance.visible = true
+    instance.title = title
+    instance.type = type
     instance.message = message
     instance.showCancel = showCancel
     instance.cancelButtonText = cancelButtonText

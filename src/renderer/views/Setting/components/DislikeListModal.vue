@@ -1,12 +1,13 @@
 <template lang="pug">
-material-modal(:show="modelValue" teleport="#view" height="80%" width="80%" @close="$emit('update:modelValue', false)")
+material-modal(:show="modelValue" teleport="#view" height="78%" width="72%" max-width="760px" min-width="460px" @close="$emit('update:modelValue', false)")
   main(:class="$style.main")
-    h2 {{ $t('setting__dislike_list_title') }}
+    header(:class="$style.hero")
+      h2 {{ $t('setting__dislike_list_title') }}
     div(:class="$style.content")
       textarea.scroll(v-model="rules" :class="$style.textarea" :placeholder="$t('setting__dislike_list_input_tip')")
-  div(:class="$style.footer")
-    div(:class="$style.tips") {{ $t('setting__dislike_list_tips') }}
-    base-btn(:class="$style.btn" @click="handleSave") {{ $t('setting__dislike_list_save_btn') }}
+    footer(:class="$style.footer")
+      div(:class="$style.tips") {{ $t('setting__dislike_list_tips') }}
+      button(type="button" :class="$style.btnPrimary" @click="handleSave") {{ $t('setting__dislike_list_save_btn') }}
 </template>
 
 <script>
@@ -47,68 +48,69 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
 .main {
-  // padding: 15px;
-  // max-width: 400px;
-  // min-width: 460px;
-  // min-height: 200px;
-  // width: ;
+  .modal-main(460px, 760px);
   flex: auto;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
-  // min-height: 0;
-  // max-height: 100%;
-  // overflow: hidden;
+  height: 100%;
+  min-height: 0;
+}
+
+.hero {
+  .modal-hero();
+
   h2 {
-    margin: 20px;
-    font-size: 16px;
-    color: var(--color-font);
-    line-height: 1.3;
-    text-align: center;
+    .modal-title();
   }
 }
 
 .content {
   flex: auto;
-  // min-height: 100px;
-  max-height: 100%;
+  min-height: 0;
   display: flex;
-  padding: 0 15px;
+  padding: 0 22px;
 }
+
 .textarea {
   width: 100%;
   height: 100%;
-  border: none;
+  border: 1Px solid var(--divider-color, rgba(128, 128, 128, .14));
   outline: none;
-  border-radius: @form-radius;
-  padding: 5px;
-  background-color: var(--color-primary-light-200-alpha-900);
-  box-sizing: border-box;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--color-font) 4%, transparent);
+  color: var(--color-font);
+  font-size: 13px;
+  line-height: 1.6;
   font-family: inherit;
   resize: none;
+  transition: border-color .16s ease;
+
+  &:focus {
+    border-color: color-mix(in srgb, var(--moss-action, var(--color-primary)) 55%, transparent);
+  }
 }
 
 .footer {
-  box-sizing: border-box;
   flex: none;
-  // width: @width;
-  padding: 15px 15px;
-  // padding: 2px 0;
+  padding: 14px 22px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-.tips {
-  // padding: 10px 15px;
-  font-size: 12px;
-  line-height: 1.25;
-  color: var(--color-550);
-  white-space: pre-wrap;
-}
-.btn {
-  min-width: 80px;
+  gap: 16px;
 }
 
+.tips {
+  font-size: 12px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-font) 58%, transparent);
+  white-space: pre-wrap;
+}
+
+.btnPrimary {
+  .modal-btn-primary();
+  flex: none;
+  min-width: 88px;
+}
 </style>

@@ -5,7 +5,7 @@
         v-show="!isShowLrcSelectContent"
         ref="dom_lyric"
         :class="['lyric', $style.lyric, { [$style.draging]: isMsDown }, { [$style.lrcActiveZoom]: isZoomActiveLrc }]" :style="lrcStyles"
-        @wheel="handleWheel" @mousedown="handleLyricMouseDown" @touchstart="handleLyricTouchStart"
+        @wheel="handleWheel" @mousedown="handleLyricMouseDown" @touchstart="handleLyricTouchStart" @click="handleLyricClick"
         @contextmenu.stop="handleShowLyricMenu"
       >
         <div :class="['pre', $style.lyricSpace]" />
@@ -16,12 +16,10 @@
     <transition enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
       <div v-if="isShowLyricProgressSetting" v-show="isStopScroll && !isShowLrcSelectContent" :class="$style.skip">
         <div ref="dom_skip_line" :class="$style.line" />
-        <span :class="$style.label">{{ timeStr }}</span>
-        <base-btn :class="$style.skipBtn" @mouseenter="handleSkipMouseEnter" @mouseleave="handleSkipMouseLeave" @click="handleSkipPlay">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 1024 1024" space="preserve">
-            <use xlink:href="#icon-play" />
-          </svg>
-        </base-btn>
+        <button type="button" :class="$style.skipBtn" @mouseenter="handleSkipMouseEnter" @mouseleave="handleSkipMouseLeave" @click="handleSkipPlay">
+          <span :class="$style.label">{{ timeStr }}</span>
+          <Play :size="12" fill="currentColor" />
+        </button>
       </div>
     </transition>
     <transition enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
@@ -40,6 +38,7 @@
 </template>
 
 <script>
+import { Play } from '@lucide/vue'
 import { clipboardWriteText } from '@common/utils/electron'
 import { lyric } from '@renderer/store/player/lyric'
 import { playProgress } from '@renderer/store/player/playProgress'
@@ -64,6 +63,7 @@ import useSelectAllLrc from './useSelectAllLrc'
 export default {
   components: {
     LyricMenu,
+    Play,
   },
   setup() {
     const isZoomActiveLrc = computed(() => appSetting['playDetail.isZoomActiveLrc'])
@@ -78,6 +78,7 @@ export default {
       timeStr,
       handleLyricMouseDown,
       handleLyricTouchStart,
+      handleLyricClick,
       handleWheel,
       handleSkipPlay,
       handleSkipMouseEnter,
@@ -133,8 +134,10 @@ export default {
     }
 
     const lrcStyles = computed(() => {
+      const align = appSetting['playDetail.style.align']
       return {
-        textAlign: appSetting['playDetail.style.align'],
+        textAlign: align,
+        '--lrc-origin': align === 'left' ? 'left center' : align === 'right' ? 'right center' : 'center center',
       }
     })
     const lrcFontSize = computed(() => {
@@ -163,6 +166,7 @@ export default {
       timeStr,
       handleLyricMouseDown,
       handleLyricTouchStart,
+      handleLyricClick,
       handleWheel,
       handleSkipPlay,
       handleSkipMouseEnter,
@@ -197,7 +201,7 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .right {
-  flex: 0 0 60%;
+  flex: 0 0 58%;
   // padding: 0 30px;
   position: relative;
   transition: flex-basis @transition-normal;
@@ -206,50 +210,65 @@ export default {
   text-align: center;
   height: 100%;
   overflow: hidden;
+  padding: 0 16px;
   font-size: var(--playDetail-lrc-font-size, 16px);
-  -webkit-mask-image: linear-gradient(transparent 0%, #fff 20%,  #fff 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(transparent 0%, rgba(0, 0, 0, .35) 12%, #000 24%, #000 76%, rgba(0, 0, 0, .35) 88%, transparent 100%);
   cursor: grab;
   &.draging {
     cursor: grabbing;
   }
   :global {
     .font-lrc {
-      color: var(--color-450);
+      color: var(--color-font);
     }
     .line-content {
-      line-height: 1.2;
-      padding: calc(var(--playDetail-lrc-font-size, 16px) / 2) 1px;
+      line-height: 1.32;
+      padding: calc(var(--playDetail-lrc-font-size, 16px) * 0.56) 10px;
+      border-radius: 10px;
       overflow-wrap: break-word;
-      color: var(--color-450);
-      transition: @transition-normal;
-      transition-property: padding;
+      color: var(--color-font);
+      opacity: .36;
+      cursor: pointer;
+      transform-origin: var(--lrc-origin, center center);
+      will-change: transform, opacity;
+      transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .36s ease, background-color .2s ease;
+
+      &:hover {
+        opacity: .72;
+        background-color: color-mix(in srgb, var(--color-font) 5%, transparent);
+      }
 
       .extended {
-        font-size: 0.8em;
-        margin-top: 5px;
+        font-size: 0.78em;
+        margin-top: 6px;
+        opacity: .78;
       }
       &.line-mode {
         .font-lrc {
-          transition: @transition-fast;
-          transition-property: font-size, color;
+          transition: color .32s ease;
+        }
+      }
+      &.active {
+        opacity: 1;
+        font-weight: 600;
+        &:hover {
+          opacity: 1;
+          background-color: transparent;
         }
       }
       &.line-mode.active .font-lrc, &.font-mode.played .font-lrc {
-        color: var(--color-primary-dark-200);
+        color: var(--color-font);
       }
       &.font-mode .extended .font-lrc {
-        transition: @transition-slow;
-        transition-property: font-size, color;
+        transition: color .32s ease;
       }
 
       &.font-mode > .line > .font-lrc {
         > span {
-          transition: @transition-normal;
-          transition-property: font-size;
           font-size: 1em;
           background-repeat: no-repeat;
-          background-color: var(--color-450);
-          background-image: -webkit-linear-gradient(top, var(--color-primary-dark-200), var(--color-primary-dark-200));
+          background-color: color-mix(in srgb, var(--color-font) 42%, transparent);
+          background-image: linear-gradient(var(--color-font), var(--color-font));
           -webkit-text-fill-color: transparent;
           -webkit-background-clip: text;
           background-size: 0 100%;
@@ -257,28 +276,12 @@ export default {
       }
     }
   }
-  // p {
-  //   padding: 8px 0;
-  //   line-height: 1.2;
-  //   overflow-wrap: break-word;
-  //   transition: @transition-normal !important;
-  //   transition-property: color, font-size;
-  // }
-  // .lrc-active {
-  //   color: var(--color-primary);
-  //   font-size: 1.2em;
-  // }
 }
 .lrcActiveZoom {
   :global {
     .line-content {
       &.active {
-        .extended {
-          font-size: .94em;
-        }
-        .line {
-          font-size: 1.1em;
-        }
+        transform: scale(1.06);
       }
     }
   }
@@ -288,43 +291,46 @@ export default {
   position: absolute;
   top: calc(38% + var(--playDetail-lrc-font-size, 16px) + 4px);
   left: 0;
-  // height: 6px;
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
-  // opacity: .5;
+  z-index: 5;
   .line {
-    border-top: 2px dotted var(--color-primary-dark-100);
-    opacity: .15;
-    margin-right: 30px;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 15%, #fff 100%);
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--color-font) 24%, transparent) 25%, color-mix(in srgb, var(--color-font) 36%, transparent) 100%);
   }
   .label {
-    position: absolute;
-    right: 30px;
-    top: -14px;
-    line-height: 1.2;
-    font-size: 12px;
-    color: var(--color-primary-dark-100);
-    opacity: .7;
+    font-size: 11.5px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
   }
   .skipBtn {
-    position: absolute;
-    right: 0;
-    top: 0;
-    transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    display: flex;
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    background: none !important;
+    gap: 5px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-font) 16%, transparent);
+    background: color-mix(in srgb, var(--panel-glass, var(--color-content-background)) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(150%);
+    color: var(--color-font);
+    cursor: pointer;
     pointer-events: initial;
-    transition: @transition-normal;
-    transition-property: opacity;
-    opacity: .8;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+    transition: transform .15s ease, background-color .16s ease, border-color .16s ease;
     &:hover {
-      opacity: .6;
+      transform: scale(1.04);
+      background: color-mix(in srgb, var(--color-font) 14%, transparent);
+      border-color: color-mix(in srgb, var(--color-font) 28%, transparent);
+    }
+    &:active {
+      transform: scale(.96);
     }
   }
 }

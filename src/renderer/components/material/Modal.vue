@@ -1,15 +1,13 @@
 <template>
-  <teleport :to="teleport">
+  <teleport :to="teleportTarget">
     <div v-if="showModal" ref="dom_container" :class="$style.container">
       <transition enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
         <div v-show="showContent" :class="[$style.modal, {[$style.filter]: filter}]" @click="bgClose && close()">
           <transition :enter-active-class="inClass" :leave-active-class="outClass" @after-enter="$emit('after-enter', $event)" @after-leave="handleAfterLeave">
             <div v-show="showContent" :class="$style.content" :style="contentStyle" @click.stop>
-              <header :class="$style.header">
-                <button v-if="closeBtn" type="button" :aria-label="$t('close')" @click="close">
-                  <X :size="16" />
-                </button>
-              </header>
+              <button v-if="closeBtn" type="button" :class="$style.closeBtn" :aria-label="$t('close')" @click="close">
+                <X :size="15" />
+              </button>
               <slot />
             </div>
           </transition>
@@ -158,8 +156,11 @@ export default {
         maxHeight: this.maxHeight,
       }
     },
+    teleportTarget() {
+      return this.teleport == '#view' ? '#root' : this.teleport
+    },
     filter() {
-      return this.teleport == '#root' || this.modalCount > 1
+      return this.teleportTarget == '#root' || this.modalCount > 1
     },
   },
   watch: {
@@ -241,80 +242,64 @@ export default {
 .modal {
   width: 100%;
   height: 100%;
-  // background-color: rgba(0, 0, 0, .2);
-  // background-color: rgba(255, 255, 255, .6);
-  // background-color: var(--color-primary-light-600-alpha-900);
-  // backdrop-filter: blur(4px);
-  // backdrop-filter: grayscale(70%);
-  display: grid;
+  display: flex;
   align-items: center;
-  justify-items: center;
-  // will-change: transform;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
 
   &.filter {
-    background: rgba(0, 0, 0, .28);
-    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, .46);
+    backdrop-filter: blur(10px);
   }
-
-  // &:before {
-  //   .mixin-after();
-  //   position: absolute;
-  //   left: 0;
-  //   top: 0;
-  //   width: 100%;
-  //   height: 100%;
-  //   background-color: var(--color-000);
-  //   opacity: .6;
-  // }
 }
 
 .content {
   position: relative;
   .glass-panel();
+  border-radius: 18px;
   overflow: hidden;
-  // max-height: 80%;
-  // max-width: 76%;
   min-width: 220px;
-  position: relative;
   display: flex;
   flex-flow: column nowrap;
   z-index: 100;
+  box-shadow:
+    inset 0 0 0 1Px var(--divider-color, rgba(128, 128, 128, .16)),
+    inset 0 1Px 0 rgba(255, 255, 255, .2),
+    0 24px 60px rgba(0, 0, 0, .26),
+    0 6px 18px rgba(0, 0, 0, .12);
 }
 
-.header {
-  flex: none;
-  padding: 10px 10px 0;
-  display: flex;
+.closeBtn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 5;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  min-height: 8px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-font) 7%, transparent);
+  color: var(--color-font);
+  opacity: .72;
+  outline: none;
+  transition: background-color .16s ease, opacity .16s ease, transform .16s ease;
+  line-height: 0;
 
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    border-radius: 50%;
-    background-color: color-mix(in srgb, var(--color-font) 6%, transparent);
-    color: var(--color-font);
-    opacity: .72;
-    outline: none;
-    transition: background-color .16s ease, opacity .16s ease;
-    line-height: 0;
+  svg { display: block; }
 
-    svg { display: block; }
-
-    &:hover {
-      opacity: 1;
-      background-color: color-mix(in srgb, var(--color-font) 12%, transparent);
-    }
-    &:active {
-      background-color: color-mix(in srgb, var(--color-font) 18%, transparent);
-    }
+  &:hover {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--color-font) 14%, transparent);
+  }
+  &:active {
+    transform: scale(.94);
+    background-color: color-mix(in srgb, var(--color-font) 20%, transparent);
   }
 }
 

@@ -79,10 +79,16 @@ jobs:
           mkdir packages
           if [[ "$RUNNER_OS" == Windows ]]; then
             files=("lx-music-desktop-v${VERSION}-x64-Setup.exe" "lx-music-desktop-v${VERSION}-win_x64-green.7z")
+            updater_files=("latest.yml" "lx-music-desktop-v${VERSION}-x64-Setup.exe.blockmap")
           else
             files=("lx-music-desktop-${VERSION}-arm64.dmg")
+            updater_files=()
           fi
           for file in "${files[@]}"; do
+            test -s "build/$file" || { echo "::error::Missing or empty build/$file"; exit 1; }
+            cp "build/$file" packages/
+          done
+          for file in "${updater_files[@]}"; do
             test -s "build/$file" || { echo "::error::Missing or empty build/$file"; exit 1; }
             cp "build/$file" packages/
           done
@@ -125,6 +131,7 @@ jobs:
           mac="packages/YM-MUSIC-$GITHUB_REF_NAME-macOS-arm64"
           mkdir assets
           cp "$win/lx-music-desktop-v${version}-x64-Setup.exe" "$win/lx-music-desktop-v${version}-win_x64-green.7z" "$mac/lx-music-desktop-${version}-arm64.dmg" assets/
+          cp "$win/latest.yml" "$win/lx-music-desktop-v${version}-x64-Setup.exe.blockmap" assets/
           cat "$win/sha256sum.txt" "$mac/sha256sum.txt" > assets/sha256sum.txt
           cd assets
           diff -u sha256sum.txt <(sha256sum --binary *.exe *.7z *.dmg)

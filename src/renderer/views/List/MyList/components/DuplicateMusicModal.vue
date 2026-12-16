@@ -1,41 +1,46 @@
 <template>
-  <material-modal :show="visible" bg-close teleport="#root" width="60%" max-width="900px" @close="$emit('update:visible', false)">
-    <div :class="$style.header">
-      <h2>{{ listName }}</h2>
-    </div>
-    <base-virtualized-list
-      v-if="duplicateList.length" v-slot="{ item, index }" :list="duplicateList" key-name="id" :class="$style.list" style="contain: none;"
-      :item-height="listItemHeight" container-class="scroll" content-class="list"
-    >
-      <div class="track-row" :class="$style.listItem">
-        <common-track-cover :song="item.musicInfo" @play="handlePlay(index)" />
-        <div :class="$style.textContent">
-          <h3 :class="$style.text" :aria-label="`${item.musicInfo.name} - ${item.musicInfo.singer}`">{{ item.musicInfo.name }} - {{ item.musicInfo.singer }}</h3>
-          <h3 v-if="item.musicInfo.meta.albumName" :class="[$style.text, $style.albumName]" :aria-label="item.musicInfo.meta.albumName">{{ item.musicInfo.meta.albumName }}</h3>
+  <material-modal :show="visible" bg-close teleport="#root" width="62%" max-width="760px" min-width="460px" @close="$emit('update:visible', false)">
+    <main :class="$style.main">
+      <header :class="$style.hero">
+        <h2>{{ listName }}</h2>
+        <p v-if="duplicateList.length" :class="$style.subtitle">{{ duplicateList.length }} 项重复歌曲</p>
+      </header>
+      <base-virtualized-list
+        v-if="duplicateList.length" v-slot="{ item, index }" :list="duplicateList" key-name="id" :class="$style.list" style="contain: none;"
+        :item-height="listItemHeight" container-class="scroll" content-class="list"
+      >
+        <div class="track-row" :class="$style.listItem">
+          <common-track-cover :song="item.musicInfo" @play="handlePlay(index)" />
+          <div :class="$style.textContent">
+            <h3 :class="$style.text" :aria-label="`${item.musicInfo.name} - ${item.musicInfo.singer}`">{{ item.musicInfo.name }} - {{ item.musicInfo.singer }}</h3>
+            <h3 v-if="item.musicInfo.meta.albumName" :class="[$style.text, $style.albumName]" :aria-label="item.musicInfo.meta.albumName">{{ item.musicInfo.meta.albumName }}</h3>
+          </div>
+          <div :class="$style.sourcePill">{{ item.musicInfo.source }}</div>
+          <div :class="$style.label">{{ item.musicInfo.interval }}</div>
+          <div :class="$style.btns">
+            <button type="button" :class="$style.iconBtn" @click="handlePlay(index)">
+              <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 287.386 287.386" space="preserve">
+                <use xlink:href="#icon-testPlay" />
+              </svg>
+            </button>
+            <button type="button" :class="[$style.iconBtn, $style.dangerBtn]" @click="handleRemove(index)">
+              <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 212.982 212.982" space="preserve">
+                <use xlink:href="#icon-delete" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div :class="$style.label">{{ item.musicInfo.source }}</div>
-        <div :class="$style.label">{{ item.musicInfo.interval }}</div>
-        <div :class="$style.btns">
-          <button type="button" :class="$style.btn" @click="handlePlay(index)">
-            <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 287.386 287.386" space="preserve">
-              <use xlink:href="#icon-testPlay" />
-            </svg>
-          </button>
-          <button type="button" :class="$style.btn" @click="handleRemove(index)">
-            <svg v-once version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="50%" viewBox="0 0 212.982 212.982" space="preserve">
-              <use xlink:href="#icon-delete" />
-            </svg>
-          </button>
-        </div>
+      </base-virtualized-list>
+      <div v-else :class="$style.noItem">
+        <Inbox :size="28" :stroke-width="1.5" />
+        <p v-text="$t('no_item')" />
       </div>
-    </base-virtualized-list>
-    <div v-else :class="$style.noItem">
-      <p v-text="$t('no_item')" />
-    </div>
+    </main>
   </material-modal>
 </template>
 
 <script>
+import { Inbox } from '@lucide/vue'
 import { ref, watch, computed, markRawList } from '@common/utils/vueTools'
 import { playList } from '@renderer/core/player'
 import { getListMusics, removeListMusics } from '@renderer/store/list/action'
@@ -46,6 +51,7 @@ import { LIST_IDS } from '@common/constants'
 import { useI18n } from '@root/lang'
 
 export default {
+  components: { Inbox },
   props: {
     visible: {
       type: Boolean,
@@ -61,7 +67,7 @@ export default {
     const t = useI18n()
     const duplicateList = ref([])
     const listItemHeight = computed(() => {
-      return Math.ceil((isFullscreen.value ? getFontSizeWithScreen() : appSetting['common.fontSize']) * 3.2)
+      return Math.ceil((isFullscreen.value ? getFontSizeWithScreen() : appSetting['common.fontSize']) * 3.4)
     })
 
     const handlePlay = (index) => {
@@ -69,10 +75,7 @@ export default {
       playList(props.listInfo.id, musicInfoIndex)
     }
     const handleFilterList = async() => {
-      // console.time('filter')
       duplicateList.value = markRawList(await window.lx.worker.main.filterDuplicateMusic(await getListMusics(props.listInfo.id)))
-      // console.log(duplicateList.value)
-      // console.timeEnd('filter')
     }
     const handleRemove = async(index) => {
       const { musicInfo: targetMusicInfo } = duplicateList.value.splice(index, 1)[0]
@@ -112,126 +115,126 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
-.header {
-  flex: none;
-  padding: 15px;
-  text-align: center;
+.main {
+  .modal-main(460px, 760px);
+  min-height: 240px;
+}
+
+.hero {
+  .modal-hero();
+
   h2 {
+    .modal-title();
     word-break: break-all;
   }
 }
-.main {
-  min-height: 175px;
-  min-width: 380px;
-  // display: flex;
-  // flex-flow: column nowrap;
+
+.subtitle {
+  .modal-subtitle();
 }
 
 .list {
-  min-height: 175px;
-  min-width: 380px;
-  // background-color: @color-search-form-background;
+  flex: 1 1 auto;
+  min-height: 200px;
+  padding: 0 18px;
   font-size: 13px;
-  transition-property: height;
-  // position: relative;
-  .listItem {
-    position: relative;
-    padding: 0 5px;
-    transition: background-color .2s ease;
-    line-height: 1.4;
-    height: 100%;
-    // overflow: hidden;
-    display: flex;
-    flex-flow: row nowrap;
-    align-items: center;
+}
 
-    &:hover {
-      background-color: var(--color-primary-background-hover);
-    }
-    // border-radius: 4px;
-    // &:last-child {
-    //   border-bottom-left-radius: 4px;
-    //   border-bottom-right-radius: 4px;
-    // }
+.listItem {
+  position: relative;
+  padding: 0 10px;
+  transition: background-color .16s ease;
+  line-height: 1.4;
+  height: 100%;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-font) 6%, transparent);
   }
 }
 
-
 .textContent {
   flex: auto;
-  padding-left: 5px;
   min-width: 0;
   display: flex;
   flex-flow: column nowrap;
   align-items: flex-start;
   overflow: hidden;
 }
+
 .text {
+  margin: 0;
   max-width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-font);
   .mixin-ellipsis-1();
 }
+
 .albumName {
   font-size: 12px;
-  opacity: 0.6;
-  // .mixin-ellipsis-1();
+  font-weight: 400;
+  color: color-mix(in srgb, var(--color-font) 58%, transparent);
 }
+
+.sourcePill {
+  .modal-pill();
+  flex: none;
+  text-transform: uppercase;
+}
+
 .label {
   flex: none;
   font-size: 12px;
-  opacity: 0.5;
-  padding: 0 5px;
-  display: flex;
-  align-items: center;
-  // transform: rotate(45deg);
-  // background-color:
+  color: color-mix(in srgb, var(--color-font) 52%, transparent);
+  font-variant-numeric: tabular-nums;
 }
+
 .btns {
   flex: none;
-  font-size: 12px;
-  padding: 0 5px;
   display: flex;
   align-items: center;
+  gap: 4px;
 }
-.btn {
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
   background-color: transparent;
   border: none;
-  border-radius: @form-radius;
-  margin-right: 5px;
+  border-radius: 8px;
   cursor: pointer;
-  padding: 4px 7px;
+  padding: 0;
   color: var(--color-button-font);
   outline: none;
-  transition: background-color 0.2s ease;
-  line-height: 0;
-  &:last-child {
-    margin-right: 0;
-  }
+  transition: background-color .16s ease, color .16s ease;
 
   svg {
-    height: 16px;
+    height: 15px;
+    width: 15px;
   }
 
   &:hover {
-    background-color: var(--color-primary-background-hover);
+    background-color: color-mix(in srgb, var(--color-font) 10%, transparent);
   }
-  &:active {
-    background-color: var(--color-primary-font-active);
-  }
+}
+
+.dangerBtn:hover {
+  background-color: rgba(239, 68, 68, .14);
+  color: #ef4444;
 }
 
 .noItem {
-  position: relative;
+  .modal-empty();
   height: 200px;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
-  align-items: center;
-
-  p {
-    font-size: 16px;
-    color: var(--color-font-label);
-  }
 }
-
 </style>

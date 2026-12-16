@@ -1,10 +1,22 @@
 <template>
-  <material-modal :show="show" :bg-close="bgClose" :teleport="teleport" @close="handleClose">
+  <material-modal :show="show" :bg-close="bgClose" :teleport="teleport" max-width="420px" min-width="340px" @close="handleClose">
     <main :class="$style.main">
-      <h2>{{ info.name }}<br>{{ info.singer }}</h2>
-      <base-btn v-for="quality in qualitys" :key="quality.type" :class="$style.btn" @click="handleClick(quality.type)">
-        {{ getTypeName(quality.type) }}{{ quality.size && ` - ${quality.size.toUpperCase()}` }}
-      </base-btn>
+      <header :class="$style.hero">
+        <h2 :title="info.name">{{ info.name }}</h2>
+        <p v-if="info.singer" :class="$style.subtitle" :title="info.singer">{{ info.singer }}</p>
+      </header>
+      <div :class="$style.list">
+        <button
+          v-for="quality in qualitys"
+          :key="quality.type"
+          type="button"
+          :class="$style.qualityItem"
+          @click="handleClick(quality.type)"
+        >
+          <span :class="$style.qualityName">{{ getTypeName(quality.type) }}</span>
+          <span v-if="quality.size" :class="$style.qualitySize">{{ quality.size.toUpperCase() }}</span>
+        </button>
+      </div>
     </main>
   </material-modal>
 </template>
@@ -86,29 +98,67 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
 .main {
-  padding: 15px;
-  max-width: 400px;
-  min-width: 200px;
+  .modal-main(340px, 420px);
+}
+
+.hero {
+  .modal-hero();
+
+  h2 {
+    .modal-title();
+    .mixin-ellipsis-1();
+  }
+}
+
+.subtitle {
+  .modal-subtitle();
+  .mixin-ellipsis-1();
+}
+
+.list {
+  .modal-body();
   display: flex;
   flex-flow: column nowrap;
-  justify-content: center;
-  h2 {
-    font-size: 13px;
-    color: var(--color-font);
-    line-height: 1.3;
-    text-align: center;
-    margin-bottom: 15px;
+  gap: 8px;
+}
+
+.qualityItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1Px solid var(--divider-color, rgba(128, 128, 128, .12));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-font) 5%, transparent);
+  color: var(--color-font);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: background-color .16s ease, border-color .16s ease, transform .14s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--moss-action, var(--color-primary)) 14%, transparent);
+    border-color: color-mix(in srgb, var(--moss-action, var(--color-primary)) 36%, transparent);
+  }
+
+  &:active {
+    transform: scale(.985);
   }
 }
 
-.btn {
-  display: block;
-  margin-bottom: 15px;
-  &:last-child {
-    margin-bottom: 0;
-  }
+.qualityName {
+  text-align: left;
 }
 
+.qualitySize {
+  .modal-pill();
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 </style>

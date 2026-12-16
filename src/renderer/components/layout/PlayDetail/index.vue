@@ -207,8 +207,9 @@ export default {
   min-height: 0;
   overflow: hidden;
   display: flex;
-  margin: 0 30px;
+  margin: 0 36px;
   position: relative;
+  z-index: 1;
 
   &.showComment {
     :global {
@@ -232,12 +233,12 @@ export default {
   }
 }
 .left {
-  flex: 0 0 40%;
+  flex: 0 0 42%;
   display: flex;
   flex-flow: column nowrap;
   align-items: center;
   justify-content: center;
-  padding: 13px;
+  padding: 16px 20px 12px 12px;
   overflow: hidden;
   transition: flex-basis @transition-normal;
 }
@@ -246,8 +247,9 @@ export default {
   display: flex;
   flex-flow: column nowrap;
   justify-content: flex-start;
+  align-items: center;
   width: 100%;
-  max-width: 300px;
+  max-width: 320px;
   min-height: 0;
 }
 .record {
@@ -286,15 +288,29 @@ export default {
 }
 .description {
   text-align: center;
-  max-width: 300px;
-  margin-top: 15px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 20px;
   min-height: 0;
   p {
-    line-height: 1.5;
-    font-size: 14px;
+    line-height: 1.55;
+    font-size: 13.5px;
     overflow-wrap: break-word;
-    &:first-child { font-size: 22px; font-weight: 600; }
-    &:not(:first-child) { opacity: .72; }
+    &:first-child {
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: .01em;
+      margin-bottom: 5px;
+    }
+    &:nth-child(2) {
+      opacity: .76;
+    }
+    &:nth-child(3) {
+      font-size: 12.5px;
+      opacity: .55;
+      margin-top: 2px;
+    }
   }
 }
 

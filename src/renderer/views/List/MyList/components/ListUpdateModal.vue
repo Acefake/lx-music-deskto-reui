@@ -1,49 +1,58 @@
 <template>
-  <material-modal :show="visible" bg-close teleport="#root" @close="$emit('update:visible', false)">
-    <div :class="$style.header">
-      <h2>{{ $t('list_update_modal__title') }}</h2>
-    </div>
-    <main class="scroll" :class="$style.main">
-      <ul v-if="lists.length" ref="dom_list" :class="$style.list">
-        <li v-for="list in lists" :key="list.id" :class="[$style.listItem, {[$style.fetching]: fetchingListStatus[list.id]}]">
-          <div :class="$style.listLeft">
-            <h3 :class="$style.text">{{ list.name }} <span :class="$style.label">{{ list.source }}</span></h3>
-            <div>
-              <base-checkbox
-                :id="`list_auto_update_${list.id}`" :model-value="updateInfo[list.id]?.isAutoUpdate == true"
-                :class="$style.checkbox" :label="$t('list_update_modal__auto_update')" @change="handleChangeAutoUpdate(list, $event)"
-              />
-              <span :class="$style.label" style="vertical-align: text-top;">{{ listUpdateTimes[list.id] }}</span>
+  <material-modal :show="visible" bg-close teleport="#root" max-width="520px" min-width="440px" @close="$emit('update:visible', false)">
+    <main :class="$style.main">
+      <header :class="$style.hero">
+        <h2>{{ $t('list_update_modal__title') }}</h2>
+      </header>
+      <div class="scroll" :class="$style.body">
+        <ul v-if="lists.length" ref="dom_list" :class="$style.list">
+          <li v-for="list in lists" :key="list.id" :class="[$style.listItem, { [$style.fetching]: fetchingListStatus[list.id] }]">
+            <div :class="$style.listLeft">
+              <div :class="$style.titleRow">
+                <h3 :class="$style.text">{{ list.name }}</h3>
+                <span :class="$style.sourcePill">{{ list.source }}</span>
+              </div>
+              <div :class="$style.metaRow">
+                <base-checkbox
+                  :id="`list_auto_update_${list.id}`" :model-value="updateInfo[list.id]?.isAutoUpdate == true"
+                  :class="$style.checkbox" :label="$t('list_update_modal__auto_update')" @change="handleChangeAutoUpdate(list, $event)"
+                />
+                <span v-if="listUpdateTimes[list.id]" :class="$style.timeLabel">{{ listUpdateTimes[list.id] }}</span>
+              </div>
             </div>
-          </div>
-          <div :class="$style.btns">
-            <button :class="$style.btn" :disabled="fetchingListStatus[list.id]" outline="outline" :aria-label="$t('list_update_modal__update')" @click.stop="handleUpdate(list)">
-              <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" style="transform: rotate(45deg);" viewBox="0 0 24 24" space="preserve">
-                <use xlink:href="#icon-refresh" />
-              </svg>
+            <button
+              type="button"
+              :class="$style.refreshBtn"
+              :disabled="fetchingListStatus[list.id]"
+              :aria-label="$t('list_update_modal__update')"
+              @click.stop="handleUpdate(list)"
+            >
+              <RefreshCw :size="15" :class="{ [$style.spin]: fetchingListStatus[list.id] }" />
             </button>
-          </div>
-        </li>
-      </ul>
-      <div v-else :class="$style.noItem">
-        <p v-text="$t('no_item')" />
+          </li>
+        </ul>
+        <div v-else :class="$style.noItem">
+          <Inbox :size="28" :stroke-width="1.5" />
+          <p v-text="$t('no_item')" />
+        </div>
       </div>
+      <footer :class="$style.footer">
+        <div :class="$style.tips">{{ $t('list_update_modal__tips') }}</div>
+      </footer>
     </main>
-    <div :class="$style.footer">
-      <div :class="$style.tips">{{ $t('list_update_modal__tips') }}</div>
-    </div>
   </material-modal>
 </template>
 
 <script>
+import { Inbox, RefreshCw } from '@lucide/vue'
 import { computed, ref } from '@common/utils/vueTools'
 import { userLists, fetchingListStatus, listUpdateTimes } from '@renderer/store/list/state'
 import handleSyncSourceList from '@renderer/store/list/syncSourceList'
 import musicSdk from '@renderer/utils/musicSdk'
-// import { dateFormat } from '@common/utils/renderer'
 import { getListUpdateInfo, setListAutoUpdate } from '@renderer/utils/data'
 
 export default {
+  components: { Inbox, RefreshCw },
   props: {
     visible: {
       type: Boolean,
@@ -54,26 +63,13 @@ export default {
   setup() {
     const lists = computed(() => userLists.filter(l => !!l.source && !!musicSdk[l.source]?.songList))
     const updateInfo = ref({})
-    // const updateTimes = ref({})
 
     void getListUpdateInfo().then((listUpdateInfo) => {
       updateInfo.value = listUpdateInfo
-      // if (listUpdateTimes._inited) {
-      //   for (const [id, value] of Object.entries(info)) {
-      //     autoUpdate[id] = value.isAutoUpdate == true
-      //   }
-      // } else {
-      //   for (const [id, value] of Object.entries(info)) {
-      //     autoUpdate[id] = value.isAutoUpdate == true
-      //     listUpdateTimes[id] = value.updateTime ? dateFormat(value.updateTime) : ''
-      //   }
-      // }
-      // listUpdateTimes._inited = true
     })
 
     const handleUpdate = (targetListInfo) => {
       void handleSyncSourceList(targetListInfo)
-      // console.log(targetListInfo.list.length, list.length)
     }
 
     const handleChangeAutoUpdate = (list, enable) => {
@@ -94,138 +90,125 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
-@width: 460px;
+.main {
+  .modal-main(440px, 520px);
+  min-height: 220px;
+}
 
-.header {
-  flex: none;
-  padding: 15px;
-  text-align: center;
+.hero {
+  .modal-hero();
+
   h2 {
-    word-break: break-all;
+    .modal-title();
   }
 }
-.main {
-  min-height: 115px;
-  width: @width;
+
+.body {
+  .modal-body();
+  min-height: 120px;
 }
 
 .list {
-  // background-color: @color-search-form-background;
-  font-size: 13px;
-  transition-property: height;
-  position: relative;
-  .listItem {
-    position: relative;
-    padding: 15px 10px 15px 15px;
-    transition: .3s ease;
-    transition-property: background-color, opacity;
-    line-height: 1.3;
-    // overflow: hidden;
-    display: flex;
-    flex-flow: row nowrap;
-    align-items: center;
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 8px;
+}
 
-    &:hover {
-      background-color: var(--color-primary-background-hover);
-    }
-    // border-radius: 4px;
-    // &:last-child {
-    //   border-bottom-left-radius: 4px;
-    //   border-bottom-right-radius: 4px;
-    // }
-    &.fetching {
-      opacity: .5;
-    }
+.listItem {
+  .modal-card();
+  padding: 12px 14px;
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 12px;
+  transition: background-color .16s ease, opacity .2s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-font) 7%, transparent);
+  }
+
+  &.fetching {
+    opacity: .65;
   }
 }
 
 .listLeft {
-  flex: auto;
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-flow: column nowrap;
-  justify-content: center;
+  gap: 6px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .text {
-  flex: auto;
-  margin-bottom: 2px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-font);
   .mixin-ellipsis-1();
 }
-.checkbox {
-  margin-top: 3px;
-  font-size: 14px;
-  opacity: .86;
+
+.sourcePill {
+  .modal-pill();
+  flex: none;
+  text-transform: uppercase;
 }
 
-.label {
-  flex: none;
-  font-size: 12px;
-  opacity: 0.5;
-  padding: 0 10px;
-  // display: flex;
-  // align-items: center;
-  // transform: rotate(45deg);
-  // background-color:
-}
-.btns {
-  flex: none;
-  font-size: 12px;
-  padding: 0 5px;
+.metaRow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.btn {
-  background-color: transparent;
-  border: none;
-  border-radius: @form-radius;
-  margin-right: 5px;
-  cursor: pointer;
-  padding: 4px 7px;
-  color: var(--color-button-font);
-  outline: none;
-  transition: background-color 0.2s ease;
-  line-height: 0;
-  &:last-child {
-    margin-right: 0;
-  }
 
-  svg {
-    height: 22px;
-    width: 22px;
-  }
+.checkbox {
+  font-size: 12.5px;
+  opacity: .88;
+}
 
-  &:hover {
-    background-color: var(--color-primary-background-hover);
-  }
-  &:active {
-    background-color: var(--color-primary-font-active);
-  }
+.timeLabel {
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--color-font) 52%, transparent);
+}
+
+.refreshBtn {
+  .modal-btn-secondary();
+  flex: none;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .footer {
-  width: @width;
+  .modal-footer();
 }
+
 .tips {
-  padding: 8px 15px;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--color-font);
+  font-size: 12px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-font) 58%, transparent);
 }
 
 .noItem {
-  position: relative;
-  height: 200px;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
-  align-items: center;
-
-  p {
-    font-size: 16px;
-    color: var(--color-font-label);
-  }
+  .modal-empty();
+  height: 180px;
 }
-
 </style>

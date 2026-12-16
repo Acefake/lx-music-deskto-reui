@@ -2,33 +2,31 @@
   <button :class="$style.btn" :aria-label="$t('player__sound_effect')" @click="visible = true">
     <SlidersHorizontal :size="20" />
   </button>
-  <material-modal :show="visible" bg-close="bg-close" :teleport="teleport" @close="visible = false">
-    <!-- <main :class="$style.main"> -->
-    <!-- <h2 :class="$style.title">{{ $t('theme_edit_modal__title') }}</h2> -->
-    <div :class="$style.content">
-      <div :class="['scroll', $style.row]">
-        <AudioConvolution />
-        <PitchShifter />
-        <AudioPanner />
+  <material-modal :show="visible" :bg-close="true" :teleport="teleport" max-width="760px" min-width="580px" @close="visible = false">
+    <main :class="$style.main">
+      <header :class="$style.hero">
+        <h2>{{ $t('player__sound_effect') }}</h2>
+      </header>
+      <div :class="$style.content">
+        <div :class="['scroll', $style.column]">
+          <AudioConvolution />
+          <PitchShifter />
+          <AudioPanner />
+        </div>
+        <div :class="['scroll', $style.column]">
+          <BiquadFilter />
+        </div>
       </div>
-      <div :class="['scroll', $style.row]">
-        <BiquadFilter />
+      <div v-if="showTip" :class="$style.tipWrap">
+        <p :class="$style.tip">{{ $t('player__sound_effect_features_tip') }}</p>
       </div>
-    </div>
-    <p v-if="showTip" :class="$style.tip">{{ $t('player__sound_effect_features_tip') }}</p>
-    <!-- </main> -->
+    </main>
   </material-modal>
 </template>
 
 <script setup>
 import { SlidersHorizontal } from '@lucide/vue'
 import { ref, watch } from '@common/utils/vueTools'
-// import useNextTogglePlay from '@renderer/utils/compositions/useNextTogglePlay'
-// import useToggleDesktopLyric from '@renderer/utils/compositions/useToggleDesktopLyric'
-// import { musicInfo, playMusicInfo } from '@renderer/store/player/state'
-// import { saveVolumeIsMute } from '@renderer/store/setting'
-// import { volume, isMute } from '@renderer/store/player/volume'
-// import fs from 'node:fs'
 import BiquadFilter from './BiquadFilter.vue'
 import AudioPanner from './AudioPanner.vue'
 import AudioConvolution from './AudioConvolution.vue'
@@ -49,15 +47,14 @@ const showTip = ref(false)
 watch(visible, (visible) => {
   if (visible) showTip.value = appSetting['player.mediaDeviceId'] != 'default'
 })
-
-
 </script>
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
+
 .btn {
   position: relative;
-  // color: var(--color-button-font);
   justify-content: center;
   align-items: center;
   transition: color @transition-normal;
@@ -87,66 +84,57 @@ watch(visible, (visible) => {
 }
 
 .main {
-  min-width: 300px;
-  // max-height: 100%;
-  // overflow: hidden;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
+  .modal-main(580px, 760px);
   min-height: 0;
 }
-// .title {
-//   flex: none;
-//   font-size: 16px;
-//   color: var(--color-font);
-//   line-height: 1.3;
-//   text-align: center;
-//   padding: 10px;
-// }
-.content {
-  display: flex;
-  flex-flow: row nowrap;
-  padding: 0 5px;
-  margin: 15px 0;
-  gap: 10px;
-  position: relative;
-  min-height: 0;
 
-  &:before {
-    .mixin-after();
-    position: absolute;
-    left: 50%;
-    height: 100%;
-    border-left: var(--divider);
+.hero {
+  .modal-hero();
+
+  h2 {
+    .modal-title();
   }
-  // width: 400px;
+}
+
+.content {
+  .modal-body();
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  min-height: 0;
+  overflow: hidden;
 
   :global {
-    // .player__sound_effect_contnet {
-    //   display: flex;
-    // }
     .player__sound_effect_title {
-      // margin-bottom: 10px;
-      font-size: 14px;
-      padding-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding-bottom: 10px;
+      color: var(--color-font);
     }
   }
 }
 
-.row {
-  width: 50%;
+.column {
+  .modal-card();
   display: flex;
-  gap: 15px;
+  gap: 16px;
   flex-flow: column nowrap;
-  padding: 0 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.tipWrap {
+  .modal-footer();
+  padding-top: 12px;
 }
 
 .tip {
-  padding: 0 15px 15px;
-  margin-top: 5px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, .13);
+  color: #f59e0b;
   font-size: 12px;
-  line-height: 1.25;
-  color: var(--color-font);
+  line-height: 1.45;
 }
-
 </style>

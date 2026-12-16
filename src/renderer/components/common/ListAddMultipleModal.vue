@@ -1,22 +1,31 @@
 <template>
-  <material-modal :show="show" :bg-close="bgClose" max-width="70%" :teleport="teleport" @close="handleClose">
+  <material-modal :show="show" :bg-close="bgClose" max-width="640px" min-width="420px" :teleport="teleport" @close="handleClose">
     <main :class="$style.main">
-      <h2>{{ $t('list_add__multiple_' + (isMove ? 'title_move' : 'title_add'), { num: musicList.length }) }}</h2>
+      <header :class="$style.hero">
+        <h2>{{ $t('list_add__multiple_' + (isMove ? 'title_move' : 'title_add'), { num: musicList.length }) }}</h2>
+      </header>
       <div class="scroll" :class="$style.btnContent">
-        <base-btn v-for="(item, index) in lists" :key="item.id" :class="$style.btn" :aria-label="$t('list_add__multiple_btn_title', { name: item.name })" @click="handleClick(index)">{{ item.name }}</base-btn>
-        <base-btn :class="[$style.btn, $style.newList, isEditing ? $style.editing : null]" :aria-label="$t('lists__new_list_btn')" @click="handleEditing($event)">
-          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" viewBox="0 0 42 42" space="preserve">
-            <use xlink:href="#icon-addTo" />
-          </svg>
+        <button
+          v-for="(item, index) in lists"
+          :key="item.id"
+          type="button"
+          :class="$style.listBtn"
+          :aria-label="$t('list_add__multiple_btn_title', { name: item.name })"
+          @click="handleClick(index)"
+        >
+          <span :class="$style.listName">{{ item.name }}</span>
+        </button>
+        <div :class="[$style.listBtn, $style.newList, isEditing ? $style.editing : null]" :aria-label="$t('lists__new_list_btn')" @click="handleEditing($event)">
+          <Plus :size="16" :class="$style.plusIcon" />
           <base-input :class="$style.newListInput" :value="newListName" :placeholder="$t('lists__new_list_input')" @keyup.enter="handleSaveList($event)" @blur="handleSaveList($event)" />
-        </base-btn>
-        <span v-for="i in spaceNum" :key="i" :class="$style.btn" />
+        </div>
       </div>
     </main>
   </material-modal>
 </template>
 
 <script>
+import { Plus } from '@lucide/vue'
 import { computed } from '@common/utils/vueTools'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
 import { addListMusics, moveListMusics, createUserList } from '@renderer/store/list/action'
@@ -25,6 +34,9 @@ import { useI18n } from '@root/lang'
 import { dialog } from '@renderer/plugins/Dialog'
 
 export default {
+  components: {
+    Plus,
+  },
   props: {
     show: {
       type: Boolean,
@@ -46,10 +58,6 @@ export default {
         return []
       },
     },
-    // listName: {
-    //   type: String,
-    //   default: '',
-    // },
     fromListId: {
       type: String,
       default: null,
@@ -84,31 +92,9 @@ export default {
     return {
       isEditing: false,
       newListName: '',
-      rowNum: 3,
     }
   },
-  computed: {
-
-    spaceNum() {
-      return this.lists.length < 2 ? 0 : (this.rowNum - this.lists.length % this.rowNum - 1)
-    },
-  },
-  mounted() {
-    window.addEventListener('resize', this.handleResize)
-    this.handleResize()
-  },
-  beforeUnmount() {
-    window.removeEventListener('resize', this.handleResize)
-  },
   methods: {
-    handleResize() {
-      const width = window.innerWidth
-      this.rowNum = width < 1920
-        ? 3
-        : width < 2560
-          ? 4
-          : width < 3840 ? 5 : 6
-    },
     handleClick(index) {
       const list = 'progress' in this.musicList[0] ? this.musicList.map(t => t.metadata.musicInfo) : this.musicList
 
@@ -126,7 +112,6 @@ export default {
     },
     handleEditing(event) {
       if (this.isEditing) return
-      // if (!this.newListName) this.newListName = this.listName
       this.isEditing = true
       this.$nextTick(() => event.currentTarget.querySelector('.' + this.$style.newListInput).focus())
     },
@@ -146,64 +131,72 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
 .main {
-  // padding: 15px 0;
-  // max-width: 620px;
-  min-width: 200px;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
+  .modal-main(420px, 640px);
   min-height: 0;
-  // max-height: 100%;
-  // overflow: hidden;
+}
+
+.hero {
+  .modal-hero();
+
   h2 {
-    font-size: 13px;
-    color: var(--color-font);
-    line-height: 1.3;
-    text-align: center;
-    padding: 15px;
+    .modal-title();
+    font-size: 15px;
   }
 }
 
 .btnContent {
-  flex: auto;
-  max-height: 100%;
-  padding-right: 15px;
-  display: flex;
-  flex-flow: row wrap;
-  justify-content: space-evenly;
+  .modal-body();
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
 }
 
-@item-width: (100% / 3);
-.btn {
+.listBtn {
   position: relative;
-  box-sizing: border-box;
-  margin-left: 15px;
-  margin-bottom: 15px;
-  height: 36px;
-  line-height: 36px;
-  padding: 0 10px !important;
-  width: calc(@item-width - 15px);
-  min-width: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1Px solid var(--divider-color, rgba(128, 128, 128, .12));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-font) 5%, transparent);
+  color: var(--color-font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: background-color .16s ease, border-color .16s ease, transform .14s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--moss-action, var(--color-primary)) 14%, transparent);
+    border-color: color-mix(in srgb, var(--moss-action, var(--color-primary)) 36%, transparent);
+  }
+
+  &:active {
+    transform: scale(.98);
+  }
+}
+
+.listName {
   .mixin-ellipsis-1();
 }
 
 .newList {
-  border: 1px dashed var(--color-primary-font-hover);
-  // background-color: var(--color-main-background);
-  color: var(--color-primary-font-hover);
-  opacity: .7;
-
-  svg {
-    height: 18px;
-    margin-top: 9px;
-  }
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--moss-action, var(--color-primary)) 45%, transparent);
+  background: transparent;
+  color: var(--moss-action, var(--color-primary));
 
   &.editing {
-    opacity: 1;
+    border-style: solid;
+    background: color-mix(in srgb, var(--color-font) 5%, transparent);
 
-    svg {
+    .plusIcon {
       display: none;
     }
     .newListInput {
@@ -211,39 +204,22 @@ export default {
     }
   }
 }
+
+.plusIcon {
+  flex: none;
+}
+
 .newListInput {
   position: absolute;
-  left: 0;
-  top: 0;
+  inset: 0;
   width: 100%;
-  height: 34px;
-  line-height: 34px;
+  height: 100%;
   background: none !important;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
-  box-sizing: border-box;
+  font-family: inherit;
   padding: 0 10px;
-  border-radius: 0;
+  border-radius: 10px;
   display: none;
 }
-
-@item-width2: (100% / 4);
-@media (min-width: 1920px){
-  .btn {
-    width: calc(@item-width2 - 15px);
-  }
-}
-@item-width3: (100% / 5);
-@media (min-width: 2560px){
-  .btn {
-    width: calc(@item-width3 - 15px);
-  }
-}
-@item-width4: (100% / 6);
-@media (min-width: 3840px){
-  .btn {
-    width: calc(@item-width4 - 15px);
-  }
-}
-
 </style>

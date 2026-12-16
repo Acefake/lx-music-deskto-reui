@@ -1,9 +1,11 @@
 <template>
-  <material-modal :show="modelValue" max-height="90%" teleport="#view" @close="handleCancel">
+  <material-modal :show="modelValue" max-height="90%" max-width="760px" min-width="580px" teleport="#view" @close="handleCancel">
     <main :class="$style.main">
-      <h2>{{ themeId ? $t('theme_edit_modal__title_edit') : $t('theme_edit_modal__title_add') }}</h2>
+      <header :class="$style.hero">
+        <h2>{{ themeId ? $t('theme_edit_modal__title_edit') : $t('theme_edit_modal__title_add') }}</h2>
+      </header>
       <div class="scroll" :class="$style.content">
-        <div :class="[$style.group, $style.base]">
+        <section :class="[$style.group, $style.base]">
           <div :class="$style.groupContent">
             <div :class="$style.item">
               <div ref="primary_color_ref" :class="$style.color" />
@@ -26,7 +28,7 @@
               <div :class="$style.label">{{ $t('theme_edit_modal__main_bg') }}</div>
             </div>
             <div :class="[$style.item, $style.bg]">
-              <div :class="[$style.bgImg, {[$style.hasBg]: !!bgImg}]" @click="selectBgImg">
+              <div :class="[$style.bgImg, { [$style.hasBg]: !!bgImg }]" @click="selectBgImg">
                 <img v-if="bgImg" loading="lazy" decoding="async" :class="$style.img" :src="bgImg" alt="Background Image">
                 <svg-icon v-else :class="$style.icon" name="plus" />
                 <button :class="$style.removeBtn" type="button" @click.stop="removeBgImg">
@@ -38,9 +40,9 @@
               <div :class="$style.label">{{ $t('theme_edit_modal__bg_image') }}</div>
             </div>
           </div>
-        </div>
-        <div :class="$style.groupContent">
-          <div :class="$style.group">
+        </section>
+        <div :class="$style.twoCol">
+          <section :class="$style.group">
             <div :class="$style.groupTitle">
               <span :class="$style.title">{{ $t('theme_edit_modal__badge') }}</span>
               <span class="badge badge-theme-primary">{{ $t('tag__lossless') }}</span>
@@ -61,10 +63,10 @@
                 <div :class="$style.label">{{ $t('theme_edit_modal__badge_tertiary') }}</div>
               </div>
             </div>
-          </div>
-          <div :class="$style.group">
+          </section>
+          <section :class="$style.group">
             <div :class="$style.groupTitle">
-              <span>{{ $t('theme_edit_modal__control_btn') }}</span>
+              <span :class="$style.title">{{ $t('theme_edit_modal__control_btn') }}</span>
               <div :class="$style.controlBtn">
                 <button type="button" :class="$style.hide">
                   <svg :class="$style.controlBtnIcon" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="80%" viewBox="0 0 30.727 30.727" space="preserve">
@@ -97,10 +99,10 @@
                 <div :class="$style.label">{{ $t('theme_edit_modal__hide_btn') }}</div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
-      <div :class="$style.footer">
+      <footer :class="$style.footer">
         <div :class="$style.subContent" style="flex-wrap: wrap;">
           <base-input v-model="themeName" :class="$style.input" :placeholder="$t('theme_selector_modal__theme_name')" />
           <div :class="$style.subContent" style="flex-wrap: wrap;">
@@ -111,13 +113,12 @@
             </div>
           </div>
         </div>
-        <div :class="$style.subContent" style="flex: none;">
-          <base-btn v-if="themeId" :class="$style.btn" @click="handleRemove">{{ $t('theme_edit_modal__remove') }}</base-btn>
-          <base-btn v-if="themeId" :class="$style.btn" @click="handleSaveNew">{{ $t('theme_edit_modal__save_new') }}</base-btn>
-          <!-- <base-btn :class="$style.btn" @click="handleCancel">{{ $t('btn_cancel') }}</base-btn> -->
-          <base-btn :class="$style.btn" @click="handleSubmit">{{ $t('btn_save') }}</base-btn>
+        <div :class="$style.actionBtns">
+          <button v-if="themeId" type="button" :class="$style.btnDanger" @click="handleRemove">{{ $t('theme_edit_modal__remove') }}</button>
+          <button v-if="themeId" type="button" :class="$style.btnSecondary" @click="handleSaveNew">{{ $t('theme_edit_modal__save_new') }}</button>
+          <button type="button" :class="$style.btnPrimary" @click="handleSubmit">{{ $t('btn_save') }}</button>
         </div>
-      </div>
+      </footer>
     </main>
   </material-modal>
 </template>
@@ -543,114 +544,118 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
-.main {
-  // padding: 15px;
-  // max-width: 400px;
-  min-width: 300px;
-  min-height: 0;
-  // max-height: 100%;
-  // overflow: hidden;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
-  min-height: 0;
-  h2 {
-    flex: none;
-    font-size: 16px;
-    color: var(--color-font);
-    line-height: 1.3;
-    text-align: center;
-    padding: 15px;
-  }
-  h3 {
-    font-size: 16px;
-    color: var(--color-font);
-    line-height: 1.3;
-    padding-bottom: 15px;
-    font-size: 15px;
-  }
-}
-.content {
-  flex: auto;
-  // padding: 15px 0;
-  font-size: 14px;
-  gap: 5px;
-  display: flex;
-  flex-flow: column nowrap;
-}
-.group {
+@import '@renderer/assets/styles/modal.less';
 
+.main {
+  .modal-main(580px, 760px);
+  min-height: 0;
 }
-.groupTitle {
-  padding: 20px 20px 0;
+
+.hero {
+  .modal-hero();
+
+  h2 {
+    .modal-title();
+  }
+}
+
+.content {
+  .modal-body();
+  font-size: 13px;
+  gap: 12px;
   display: flex;
+  flex-flow: column nowrap;
+}
+
+.group {
+  .modal-card();
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
   flex-flow: row wrap;
+  gap: 6px;
+  margin-bottom: 12px;
 
   .title {
-    margin-right: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--color-font) 72%, transparent);
+    margin-right: 4px;
   }
 }
+
 .groupContent {
   display: flex;
   flex-flow: row wrap;
+  gap: 14px 18px;
 }
+
 .item {
-  padding: 15px 20px 0;
-  width: 74px;
+  width: 64px;
   display: flex;
   flex-flow: column nowrap;
   align-items: center;
 }
+
 .base {
   .color {
-    width: 100%;
+    width: 48px;
+    height: 48px;
   }
 }
+
 .color {
-  width: 80%;
-  aspect-ratio: 1 / 1;
+  width: 42px;
+  height: 42px;
   background-color: var(--pcr-color);
-  border-radius: @radius-border;
+  border-radius: 12px;
   cursor: pointer;
-  transition: @transition-fast !important;
-  transition-property: background-color, opacity !important;
-  box-shadow: 0 0 3px var(--color-primary-light-100-alpha-300);
+  transition: transform .16s ease, opacity .16s ease !important;
+  box-shadow: inset 0 0 0 1Px rgba(128, 128, 128, .25), 0 2px 8px rgba(0, 0, 0, .1);
+
   &:hover {
-    opacity: .7;
+    transform: scale(1.06);
+    opacity: .9;
   }
 }
+
 .label {
-  padding-top: 10px;
+  padding-top: 7px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--color-font) 74%, transparent);
   text-align: center;
+  line-height: 1.25;
 }
 
 .bg {
-  // width: 0;
-  // flex: 1 1 auto;
-  width: 150px;
-  // min-width: 60px;
-  // max-width: 200px;
+  width: 148px;
 }
+
 .bgImg {
   width: 100%;
-  height: 60px;
-  border: 1Px dashed var(--color-primary-light-100-alpha-300);
-  transition: .3s ease;
-  transition-property: border, color;
-  box-sizing: border-box;
-  border: 1px dashed var(--color-primary-light-100-alpha-300);
-  color: var(--color-primary-light-100-alpha-300);
+  height: 54px;
+  border: 1Px dashed color-mix(in srgb, var(--color-font) 28%, transparent);
+  color: color-mix(in srgb, var(--color-font) 52%, transparent);
   position: relative;
-  border-radius: @form-radius;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: @transition-fast !important;
-  transition-property: background-color, opacity !important;
+  transition: border-color .16s ease, opacity .16s ease;
   overflow: hidden;
+
   &:hover {
-    opacity: .7;
+    border-color: var(--moss-action, var(--color-primary));
+    opacity: .85;
   }
 
   &.hasBg {
@@ -666,36 +671,34 @@ export default {
     height: 100%;
     object-fit: cover;
   }
+
   .removeBtn {
     position: absolute;
-    right: 0;
-    top: 0;
+    right: 4px;
+    top: 4px;
     border: none;
+    border-radius: 6px;
     cursor: pointer;
-    padding: 6px 8px;
-    background-color: rgba(0, 0, 0, 0.6);
-    color: rgba(255, 255, 255, 0.9);
+    padding: 5px 6px;
+    background-color: rgba(0, 0, 0, 0.62);
+    color: rgba(255, 255, 255, 0.92);
     outline: none;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.16s ease;
     line-height: 0;
     display: none;
 
     svg {
-      height: .7em;
+      height: .75em;
     }
 
     &:hover {
-      background-color: rgba(0, 0, 0, 0.7);
-    }
-    &:active {
-      background-color: rgba(0, 0, 0, 0.8);
+      background-color: rgba(239, 68, 68, 0.85);
     }
   }
+
   .icon {
-    // position: absolute;
-    // font-size: 16px;
     width: auto;
-    height: 66%;
+    height: 50%;
   }
 }
 
@@ -704,13 +707,13 @@ export default {
   display: flex;
   -webkit-app-region: no-drag;
   align-items: center;
-  padding: 0 @control-btn-width;
+  padding: 0 6px;
   flex-direction: row-reverse;
-  // height: @height-toolbar * .7;
   transition: opacity @transition-normal;
-  opacity: .5;
+  opacity: .75;
+
   &:hover {
-    opacity: .8;
+    opacity: 1;
     .controlBtnIcon {
       opacity: 1;
     }
@@ -724,7 +727,6 @@ export default {
     outline: none;
     padding: 1px;
     cursor: pointer;
-    display: flex;
     justify-content: center;
     align-items: center;
     width: @control-btn-width;
@@ -741,9 +743,6 @@ export default {
     &.min, &.fullscreenExit {
       background-color: var(--color-btn-min);
     }
-    // &.max {
-    //   background-color: var(--color-btn-max);
-    // }
     &.close {
       background-color: var(--color-btn-close);
     }
@@ -755,25 +754,18 @@ export default {
   transition: opacity 0.2s ease-in-out;
 }
 
-.note {
-  padding: 8px 15px;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--color-font);
-  // p {
-  //   + p {
-  //     margin-top: 5px;
-  //   }
-  // }
-}
 .footer {
-  padding: 15px;
+  flex: none;
+  padding: 14px 22px 0;
+  margin-top: 8px;
+  border-top: 1Px solid var(--divider-color, rgba(128, 128, 128, .12));
   display: flex;
-  flex-flow: row nowrap;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  font-size: 14px;
+  gap: 12px;
+  font-size: 13px;
+
   .subContent {
     display: flex;
     flex-flow: row nowrap;
@@ -784,22 +776,34 @@ export default {
   .checkbox {
     flex: none;
   }
+
   .input {
-    max-width: 150px;
+    max-width: 156px;
+    padding: 7px 10px;
+    border-radius: 9px;
     flex: 0 1 auto;
   }
 }
 
-
-.btn {
-  // box-sizing: border-box;
-  // margin-left: 15px;
-  // margin-bottom: 15px;
-  // height: 36px;
-  // line-height: 36px;
-  // padding: 0 10px !important;
-  min-width: 70px;
-  // .mixin-ellipsis-1();
+.actionBtns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
+.btnDanger {
+  .modal-btn-danger();
+  min-width: 68px;
+}
+
+.btnSecondary {
+  .modal-btn-secondary();
+  min-width: 74px;
+}
+
+.btnPrimary {
+  .modal-btn-primary();
+  min-width: 74px;
+}
 </style>

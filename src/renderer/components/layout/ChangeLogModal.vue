@@ -1,29 +1,37 @@
 <template lang="pug">
-material-modal(:show="isShowChangeLog" max-width="60%" @close="isShowChangeLog = false")
+material-modal(:show="isShowChangeLog" max-width="540px" min-width="400px" @close="isShowChangeLog = false")
   main(:class="$style.main")
-    h2 当前版本更新日志
+    header(:class="$style.hero")
+      h2 当前版本更新日志
+      div(:class="$style.verPills")
+        span(:class="$style.verPill") 当前 v{{ versionInfo.version }}
+        span(v-if="!info.isLatest && versionInfo.newVersion?.version" :class="$style.verPillAccent") 新版本 v{{ versionInfo.newVersion.version }}
     div.scroll.select(:class="$style.info")
-      div(:class="$style.current")
-        h3 当前版本：{{ versionInfo.version }}
-        template(v-if="info.desc")
-          h3 版本变化：
-          pre(:class="$style.desc" v-text="info.desc")
-      div(v-if="info.history.length" :class="[$style.history, $style.desc]")
-        h3 历史版本：
-        div(v-for="(ver, index) in info.history" :key="index" :class="$style.item")
+      div(v-if="info.desc" :class="$style.noteCard")
+        div(:class="$style.sectionLabel") 版本变化
+        pre(:class="$style.desc" v-text="info.desc")
+      div(v-if="info.history.length" :class="$style.history")
+        div(:class="$style.sectionLabel") 历史版本
+        div(v-for="(ver, index) in info.history" :key="index" :class="$style.historyItem")
           h4 v{{ ver.version }}
-          pre(v-text="ver.desc")
+          pre(:class="$style.desc" v-text="ver.desc")
 
     div(:class="$style.footer")
-      div(:class="$style.desc")
-        p 📢&nbsp;为了减少疑问，我们墙裂建议阅读版本更新日志来了解当前所用版本的变化！
-        p 📢&nbsp;若遇到问题可以阅读
-          strong.hover.underline(aria-label="点击打开" @click="openUrl('https://lyswhut.github.io/lx-music-doc/desktop/faq')") 桌面版常见问题
+      div(v-if="!info.isLatest" :class="$style.updateBanner")
+        Sparkles(:size="15")
+        span 发现新版本 (v{{ versionInfo.newVersion.version }})，建议前往「设置 → 软件更新」升级。
+      div(:class="$style.tipCard")
+        p 为了减少疑问，建议阅读更新日志了解当前版本的变化。
+        p
+          | 若遇到问题可以阅读
+          button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="openUrl('https://lyswhut.github.io/lx-music-doc/desktop/faq')")
+            span 桌面版常见问题
+            ExternalLink(:size="12")
           | 。
-        p(v-if="!info.isLatest") 🚀&nbsp;发现新版本 (v{{ versionInfo.newVersion.version }})！建议去「设置 → 软件更新」更新新版本。
 </template>
 
 <script>
+import { ExternalLink, Sparkles } from '@lucide/vue'
 import { compareVer } from '@common/utils'
 import { openUrl, clipboardWriteText } from '@common/utils/electron'
 import { versionInfo, isShowChangeLog } from '@renderer/store'
@@ -31,6 +39,10 @@ import { getLastStartInfo } from '@renderer/utils/ipc'
 import { computed, ref } from '@common/utils/vueTools'
 
 export default {
+  components: {
+    ExternalLink,
+    Sparkles,
+  },
   setup() {
     const lastStartVersion = ref(null)
     void getLastStartInfo().then(version => {
@@ -89,123 +101,129 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
 .main {
-  position: relative;
-  padding: 15px 0;
-  // max-width: 450px;
-  min-width: 300px;
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: center;
-  overflow: hidden;
-  // overflow-y: auto;
-  * {
-    box-sizing: border-box;
-  }
+  .modal-main(400px, 540px);
+}
+
+.hero {
+  .modal-hero();
+  gap: 8px;
+
   h2 {
-    flex: 0 0 none;
-    font-size: 16px;
-    color: var(--color-font);
-    line-height: 1.3;
-    text-align: center;
-    margin-bottom: 15px;
+    .modal-title();
   }
-  h3 {
-    font-size: 14px;
-    line-height: 1.3;
-  }
-  pre {
-    white-space: pre-wrap;
-    text-align: justify;
-    margin-top: 10px;
-  }
+}
+
+.verPills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.verPill {
+  .modal-pill();
+}
+
+.verPillAccent {
+  .modal-pill-accent();
 }
 
 .info {
-  flex: 1 1 auto;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-y: auto;
-  height: 100%;
-  padding: 0 15px;
+  .modal-body();
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 12px;
 }
-.current {
-  > p {
-    padding-left: 15px;
-  }
+
+.noteCard {
+  .modal-card();
+}
+
+.sectionLabel {
+  .modal-section-label();
 }
 
 .desc {
-  h3, h4 {
-    font-weight: bold;
-  }
-  h3 {
-    padding: 5px 0 3px;
-  }
-  ul {
-    list-style: initial;
-    padding-inline-start: 30px;
-  }
-  p {
-    font-size: 14px;
-    line-height: 1.5;
-  }
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--color-font) 88%, transparent);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .history {
-  h3 {
-    padding-top: 15px;
-  }
-
-  .item {
-    h3 {
-      padding: 5px 0 3px;
-    }
-    padding: 0 15px;
-    + .item {
-      padding-top: 15px;
-    }
-    h4 {
-      font-weight: 700;
-    }
-    > p {
-      padding-left: 15px;
-    }
-  }
-
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 8px;
 }
-.footer {
-  flex: 0 0 none;
-  padding: 0 15px;
-  .desc {
-    padding-top: 20px;
+
+.historyItem {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-font) 3%, transparent);
+  border: 1Px solid var(--divider-color, rgba(128, 128, 128, .1));
+
+  h4 {
+    margin: 0 0 6px;
     font-size: 13px;
-    color: var(--color-primary-font);
-    line-height: 1.25;
-
-    p {
-      font-size: 13px;
-      color: var(--color-primary-font);
-      line-height: 1.25;
-    }
+    font-weight: 600;
+    color: var(--color-font);
   }
 }
-// .btns {
-//   display: flex;
-//   flex-flow: row nowrap;
-//   gap: 15px;
-// }
 
-// .btn {
-//   margin-top: 10px;
-//   display: block;
-//   width: 100%;
-// }
-// .btn2 {
-//   margin-top: 10px;
-//   display: block;
-//   width: 50%;
-// }
+.footer {
+  .modal-footer();
+}
 
+.updateBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--moss-action, var(--color-primary)) 14%, transparent);
+  color: var(--moss-action, var(--color-primary));
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  svg {
+    flex: none;
+  }
+}
+
+.tipCard {
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 4px;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--color-font) 64%, transparent);
+  line-height: 1.5;
+
+  p {
+    margin: 0;
+  }
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--moss-action, var(--color-primary));
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    opacity: .85;
+  }
+}
 </style>

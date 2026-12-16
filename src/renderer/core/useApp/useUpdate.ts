@@ -28,6 +28,8 @@ export default () => {
           showUpdateModal()
           setTimeout(() => {
             void dialog({
+              type: 'warning',
+              title: '下载超时',
               message: window.i18n.t('update__timeout_top'),
               confirmButtonText: window.i18n.t('alert_button_text'),
             })
@@ -121,6 +123,8 @@ export default () => {
           if (status == 'error' && preStatus == 'downloading' && !localStorage.getItem('update__download_failed_tip')) {
             setTimeout(() => {
               void dialog({
+                type: 'error',
+                title: '自动更新失败',
                 message: window.i18n.t('update__error_top'),
                 confirmButtonText: window.i18n.t('alert_button_text'),
               }).finally(() => {

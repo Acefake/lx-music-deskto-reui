@@ -76,19 +76,30 @@ const handleSendEvent = (action: WaitEvent) => {
   }
 }
 
+let isUpdateAvailable = false
+let isPendingDownload = false
+
 export default () => {
   autoUpdater.on('checking-for-update', () => {
     sendStatusToWindow('Checking for update...')
   })
   autoUpdater.on('update-available', info => {
+    isUpdateAvailable = true
     sendStatusToWindow('Update available.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_available, info })
+    if (isPendingDownload) {
+      isPendingDownload = false
+      void autoUpdater.downloadUpdate().catch(() => {})
+    }
   })
   autoUpdater.on('update-not-available', info => {
+    isUpdateAvailable = false
+    isPendingDownload = false
     sendStatusToWindow('Update not available.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_not_available, info })
   })
   autoUpdater.on('error', err => {
+    isPendingDownload = false
     sendStatusToWindow('Error in auto-updater.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: err.message })
   })
@@ -100,6 +111,7 @@ export default () => {
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_progress, info: progressObj })
   })
   autoUpdater.on('update-downloaded', info => {
+    isPendingDownload = false
     sendStatusToWindow('Update downloaded.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_downloaded, info })
   })
@@ -110,8 +122,17 @@ export default () => {
   })
 
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.update_download_update, () => {
-    if (!autoUpdater.isUpdaterActive()) return
-    void autoUpdater.downloadUpdate()
+    if (!autoUpdater.isUpdaterActive()) {
+      handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'Updater is not active' })
+      return
+    }
+    if (isUpdateAvailable) {
+      void autoUpdater.downloadUpdate().catch(() => {})
+    } else {
+      isPendingDownload = true
+      autoUpdater.autoDownload = false
+      void autoUpdater.checkForUpdates().catch(() => {})
+    }
   })
 
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.quit_update, () => {
@@ -141,7 +162,9 @@ const checkUpdate = () => {
   if (isWin && process.arch.includes('arm')) {
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'failed' })
   } else {
+    isUpdateAvailable = false
+    isPendingDownload = false
     autoUpdater.autoDownload = global.lx.appSetting['common.tryAutoUpdate']
-    void autoUpdater.checkForUpdates()
+    void autoUpdater.checkForUpdates().catch(() => {})
   }
 }

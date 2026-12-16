@@ -1,18 +1,25 @@
 <template>
-  <material-modal :show="show" teleport="#view" @close="handleClose" @after-enter="$refs.input.focus()">
+  <material-modal :show="show" teleport="#view" max-width="440px" min-width="340px" @close="handleClose" @after-enter="$refs.input.focus()">
     <main :class="$style.main">
-      <h2>{{ selectedNum > 0 ? $t('music_sort__title_multiple', { num: selectedNum }) : $t('music_sort__title', { name: musicInfo ? musicInfo.name : '' }) }}</h2>
-      <base-input
-        ref="input"
-        v-model="sortNum"
-        :class="$style.input"
-        type="number"
-        :placeholder="$t('music_sort__input_tip')"
-        @submit="handleSubmit" @blur="verify"
-      />
-      <div :class="$style.footer">
-        <base-btn :class="$style.btn" @click="handleSubmit">{{ $t('btn_confirm') }}</base-btn>
+      <header :class="$style.hero">
+        <h2>{{ selectedNum > 0 ? $t('music_sort__title_multiple', { num: selectedNum }) : $t('music_sort__title', { name: musicInfo ? musicInfo.name : '' }) }}</h2>
+      </header>
+      <div :class="$style.body">
+        <base-input
+          ref="input"
+          v-model="sortNum"
+          :class="$style.input"
+          type="number"
+          :placeholder="$t('music_sort__input_tip')"
+          @submit="handleSubmit" @blur="verify"
+        />
       </div>
+      <footer :class="$style.footer">
+        <div :class="$style.btns">
+          <button type="button" :class="$style.btnSecondary" @click="handleClose">{{ $t('btn_cancel') }}</button>
+          <button type="button" :class="$style.btnPrimary" @click="handleSubmit">{{ $t('btn_confirm') }}</button>
+        </div>
+      </footer>
     </main>
   </material-modal>
 </template>
@@ -71,47 +78,48 @@ export default {
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import '@renderer/assets/styles/modal.less';
 
 .main {
-  padding: 0 15px;
-  max-width: 530px;
-  min-width: 280px;
-  display: flex;
-  flex-flow: column nowrap;
+  .modal-main(340px, 440px);
   min-height: 0;
-  // max-height: 100%;
-  // overflow: hidden;
+}
+
+.hero {
+  .modal-hero();
+
   h2 {
-    font-size: 13px;
-    color: var(--color-font);
-    line-height: 1.3;
+    .modal-title();
+    font-size: 15px;
     word-break: break-all;
-    // text-align: center;
-    padding: 15px 0 8px;
   }
+}
+
+.body {
+  .modal-body();
 }
 
 .input {
-  // width: 100%;
-  // height: 26px;
-  padding: 8px 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
 }
+
 .footer {
-  margin: 20px 0 15px auto;
-}
-.btn {
-  // box-sizing: border-box;
-  // margin-left: 15px;
-  // margin-bottom: 15px;
-  // height: 36px;
-  // line-height: 36px;
-  // padding: 0 10px !important;
-  min-width: 70px;
-  // .mixin-ellipsis-1();
-
-  +.btn {
-    margin-left: 10px;
-  }
+  .modal-footer();
 }
 
+.btns {
+  .modal-btn-row();
+}
+
+.btnSecondary {
+  .modal-btn-secondary();
+  min-width: 82px;
+}
+
+.btnPrimary {
+  .modal-btn-primary();
+  min-width: 82px;
+}
 </style>

@@ -1,9 +1,52 @@
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from '@common/utils/vueTools'
 import { throttle, formatPlayTime2 } from '@common/utils/common'
-import { scrollTo } from '@common/utils/renderer'
 import { play } from '@renderer/core/player/action'
 import { appSetting } from '@renderer/store/setting'
-// import { player as eventPlayerNames } from '@renderer/event/names'
+
+const easeOutQuart = t => 1 - Math.pow(1 - t, 4)
+
+const smoothScrollTo = (element, to, duration = 560, fn) => {
+  if (!element) {
+    fn?.()
+    return () => {}
+  }
+  const maxScrollTop = Math.max(0, element.scrollHeight - element.clientHeight)
+  const target = Math.max(0, Math.min(to, maxScrollTop))
+  const start = element.scrollTop
+  const change = target - start
+
+  if (Math.abs(change) < 0.5 || duration <= 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    element.scrollTop = target
+    fn?.()
+    return () => {}
+  }
+
+  let rafId = null
+  let cancelled = false
+  const startTime = window.performance.now()
+
+  const step = (now) => {
+    if (cancelled) return
+    const elapsed = now - startTime
+    const progress = Math.min(elapsed / duration, 1)
+    element.scrollTop = start + change * easeOutQuart(progress)
+    if (progress < 1) {
+      rafId = window.requestAnimationFrame(step)
+    } else {
+      rafId = null
+      fn?.()
+    }
+  }
+
+  rafId = window.requestAnimationFrame(step)
+  return () => {
+    cancelled = true
+    if (rafId != null) {
+      window.cancelAnimationFrame(rafId)
+      rafId = null
+    }
+  }
+}
 
 export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offset }) => {
   const dom_lyric = ref(null)
@@ -15,6 +58,7 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
 
   let msDownY = 0
   let msDownScrollY = 0
+  let hasDragged = false
   let timeout = null
   let cancelScrollFn
   let dom_lines
@@ -26,6 +70,13 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
   let time = -1
   let dom_pre_line = null
   let isSkipMouseEnter = false
+
+  const cancelCurrentScroll = () => {
+    if (cancelScrollFn) {
+      cancelScrollFn()
+      cancelScrollFn = null
+    }
+  }
 
   const handleSkipPlay = () => {
     if (time == -1) return
@@ -49,7 +100,7 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     point.x = rect.x
     point.y = rect.y
     let dom = document.elementFromPoint(point.x, point.y)
-    if (dom_pre_line === dom) return
+    if (!dom || dom_pre_line === dom) return
     if (dom.tagName == 'SPAN') {
       dom = dom.parentNode.parentNode
     } else if (dom.classList.contains('line')) {
@@ -79,12 +130,17 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     if (isShowLyricProgressSetting.value) throttleSetTime()
   }
 
-  const handleScrollLrc = (duration = 300) => {
+  const handleScrollLrc = (duration = 560) => {
     if (!dom_lines?.length || !dom_lyric.value) return
     if (isSkipMouseEnter) return
     if (isStopScroll.value) return
     let dom_p = dom_lines[lyric.line]
-    cancelScrollFn = scrollTo(dom_lyric.value, dom_p ? (dom_p.offsetTop - dom_lyric.value.clientHeight * 0.38) : 0, duration)
+    cancelCurrentScroll()
+    cancelScrollFn = smoothScrollTo(
+      dom_lyric.value,
+      dom_p ? (dom_p.offsetTop - dom_lyric.value.clientHeight * 0.38) : 0,
+      duration,
+    )
   }
   const clearLyricScrollTimeout = () => {
     if (!timeout) return
@@ -102,16 +158,17 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     }, 3000)
   }
   const handleLyricDown = (y) => {
-    // console.log(event)
     if (delayScrollTimeout) {
       clearTimeout(delayScrollTimeout)
       delayScrollTimeout = null
     }
     isMsDown.value = true
+    hasDragged = false
     msDownY = y
     msDownScrollY = dom_lyric.value.scrollTop
   }
   const handleLyricMouseDown = event => {
+    if (event.button !== 0) return
     handleLyricDown(event.clientY)
   }
   const handleLyricTouchStart = event => {
@@ -120,16 +177,14 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
       handleLyricDown(touch.clientY)
     }
   }
-  const handleMouseMsUp = event => {
+  const handleMouseMsUp = () => {
     isMsDown.value = false
   }
   const handleMove = (y) => {
     if (isMsDown.value) {
+      if (Math.abs(msDownY - y) > 4) hasDragged = true
       isStopScroll.value ||= true
-      if (cancelScrollFn) {
-        cancelScrollFn()
-        cancelScrollFn = null
-      }
+      cancelCurrentScroll()
       dom_lyric.value.scrollTop = msDownScrollY + msDownY - y
       startLyricScrollTimeout()
       setTime()
@@ -145,13 +200,23 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     }
   }
 
-  const handleWheel = (event) => {
-    console.log(event.deltaY)
-    isStopScroll.value ||= true
-    if (cancelScrollFn) {
-      cancelScrollFn()
-      cancelScrollFn = null
+  const handleLyricClick = (event) => {
+    if (hasDragged) return
+    const lineDom = event.target?.closest?.('.line-content')
+    if (!lineDom || lineDom.time == null) return
+    let targetTime = Math.max(lineDom.time - lyric.offset - lyric.tempOffset, 0) / 1000
+    if (playProgress.maxPlayTime > 0 && targetTime > playProgress.maxPlayTime) {
+      targetTime = playProgress.maxPlayTime
     }
+    clearLyricScrollTimeout()
+    isStopScroll.value = false
+    window.app_event.setProgress(targetTime)
+    if (!isPlay.value) play()
+  }
+
+  const handleWheel = (event) => {
+    isStopScroll.value ||= true
+    cancelCurrentScroll()
     dom_lyric.value.scrollTop = dom_lyric.value.scrollTop + event.deltaY
     startLyricScrollTimeout()
     setTime()
@@ -166,7 +231,7 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     dom_lyric_text.value.appendChild(dom_line_content)
     nextTick(() => {
       dom_lines = dom_lyric.value.querySelectorAll('.line-content')
-      handleScrollLrc()
+      handleScrollLrc(360)
     })
   }
 
@@ -176,10 +241,11 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
       if (lines.length) {
         setLyric(lines)
       } else {
-        cancelScrollFn = scrollTo(dom_lyric.value, 0, 300, () => {
+        cancelCurrentScroll()
+        cancelScrollFn = smoothScrollTo(dom_lyric.value, 0, 320, () => {
           if (lyric.lines !== lines) return
           setLyric(lines)
-        }, 50)
+        })
       }
     } else {
       setLyric(lines)
@@ -196,7 +262,7 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     if (appSetting['playDetail.isDelayScroll']) {
       delayScrollTimeout = setTimeout(() => {
         delayScrollTimeout = null
-        handleScrollLrc(600)
+        handleScrollLrc(720)
       }, 600)
     } else {
       handleScrollLrc()
@@ -216,6 +282,9 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
   })
 
   onBeforeUnmount(() => {
+    cancelCurrentScroll()
+    clearLyricScrollTimeout()
+    if (delayScrollTimeout) clearTimeout(delayScrollTimeout)
     document.removeEventListener('mousemove', handleMouseMsMove)
     document.removeEventListener('mouseup', handleMouseMsUp)
     document.removeEventListener('touchmove', handleTouchMove)
@@ -231,6 +300,7 @@ export default ({ isPlay, lyric, playProgress, isShowLyricProgressSetting, offse
     timeStr,
     handleLyricMouseDown,
     handleLyricTouchStart,
+    handleLyricClick,
     handleWheel,
     handleSkipPlay,
     handleSkipMouseEnter,
