@@ -50,7 +50,7 @@ import { ExternalLink } from '@lucide/vue'
 import { openSongListInputInfo } from '@renderer/store/songList/state'
 import { setOpenSongListInputInfo } from '@renderer/store/songList/action'
 import { ref, watch } from '@common/utils/vueTools'
-import { useRoute, useRouter } from '@common/utils/vueRouter'
+import { useRouter } from '@common/utils/vueRouter'
 import { openUrl } from '@common/utils/electron'
 
 const props = defineProps({
@@ -64,13 +64,12 @@ const props = defineProps({
 const emit = defineEmits(['update:model-value'])
 
 const router = useRouter()
-const route = useRoute()
 const text = ref('')
 const source = ref('')
 
 watch(() => props.modelValue, (visible) => {
   if (!visible) return
-  source.value = openSongListInputInfo.source || route.query.source
+  source.value = props.sourceList.find(item => item.id == openSongListInputInfo.source)?.id ?? props.sourceList[0]?.id
 })
 
 const handleSubmit = () => {

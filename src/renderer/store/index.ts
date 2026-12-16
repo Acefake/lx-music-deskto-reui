@@ -118,17 +118,17 @@ export const versionInfo = window.lxData.versionInfo = reactive<{
   showModal: boolean
   isUnknown: boolean
   isLatest: boolean
-  reCheck: boolean
+  canAutoUpdate: boolean
   status: LX.UpdateStatus
   downloadProgress: ProgressInfo | null
 }>({
   version: pkg.version,
   newVersion: null,
   showModal: false,
-  reCheck: false,
+  canAutoUpdate: false,
   isUnknown: false,
   isLatest: false,
-  status: 'checking',
+  status: 'idle',
   downloadProgress: null,
 })
 export const userApi = reactive<{

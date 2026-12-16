@@ -2,13 +2,13 @@
   <div :class="$style.container">
     <div :class="$style.header">
       <div :class="$style.left">
-        <tag-list :source="source" :tag-id="tagId" :sort-id="sortId" />
-        <sort-tab :source="source" :tag-id="tagId" :sort-id="sortId" />
+        <tag-list :tag-id="tagId" :sort-id="sortId" />
+        <sort-tab :tag-id="tagId" :sort-id="sortId" />
       </div>
       <base-btn :class="$style.btn" outline min @click="visibleOpenSongListModal = true">{{ $t('songlist__import_input_show_btn') }}</base-btn>
-      <base-selection :model-value="source" :class="$style.select" :list="sourceList" item-key="id" item-name="name" @update:model-value="handleToggleSource" />
+      <base-btn :class="$style.btn" outline min @click="refresh">{{ $t('reui_retry') }}</base-btn>
     </div>
-    <list-view :source="source" :tag-id="tagId" :sort-id="sortId" :page="page" />
+    <list-view :reload="reload" :tag-id="tagId" :sort-id="sortId" :page="page" />
     <open-list-modal v-model="visibleOpenSongListModal" :source-list="sourceList" />
   </div>
 </template>
@@ -22,13 +22,11 @@ import OpenListModal from './components/OpenListModal.vue'
 import ListView from './ListView.vue'
 import { sources, listInfo, isVisibleListDetail } from '@renderer/store/songList/state'
 import { sourceNames } from '@renderer/store'
-import { useRoute, useRouter } from '@common/utils/vueRouter'
+import { getSortNames, loadTags, catalog } from '@renderer/store/songList/action'
 
-const source = ref<LX.OnlineSource>('kw')
-const tagId = ref<string>('')
-const sortId = ref<string>('')
-const page = ref<number>(1)
-
+const tagId = ref('')
+const sortId = ref('all')
+const page = ref(1)
 
 interface Query {
   source?: string
@@ -37,81 +35,59 @@ interface Query {
   page?: string
 }
 
-const verifyQueryParams = async function(this: any, to: { query: Query, path: string }, from: any, next: (route?: { path: string, query: Query }) => void) {
-  let _source = to.query.source
-  let _tagId = to.query.tagId
-  let _sortId = to.query.sortId
-  let _page: string | undefined = to.query.page
-
+const verifyQueryParams = async(to: { query: Query, path: string }, from: unknown, next: (route?: { path: string, query: Query }) => void) => {
   if (isVisibleListDetail.value) {
     next({ path: '/songList/detail', query: {} })
     return
-  } else if (_source == null) {
-    if (listInfo.key) {
-      _source = listInfo.source
-      _tagId = listInfo.tagId
-      _sortId = listInfo.sortId
-      _page = listInfo.page.toString()
-    } else {
-      const setting = await getSongListSetting()
-      _source = setting.source
-      _tagId = setting.tagId
-      _sortId = setting.sortId
-      _page = '1'
+  }
+  let query = to.query
+  if (query.source == null) {
+    query = listInfo.key
+      ? { source: 'all', tagId: listInfo.tagId, sortId: listInfo.sortId, page: String(listInfo.page) }
+      : await getSongListSetting()
+  }
+  const merged = query.source == 'all'
+  let tag = merged ? query.tagId ?? '' : ''
+  let sort = merged ? query.sortId ?? 'all' : 'all'
+  let number = merged ? Number(query.page) : 1
+  if (!Number.isSafeInteger(number) || number < 1) number = 1
+  if (tag) {
+    if (!catalog().ids.has(tag)) await loadTags()
+    if (!catalog().ids.has(tag)) {
+      tag = ''
+      number = 1
     }
-
-    next({
-      path: to.path,
-      query: { ...to.query, source: _source, tagId: _tagId, sortId: _sortId, page: _page },
-    })
+  }
+  if (sort != 'all' && !getSortNames(tag).includes(sort)) {
+    sort = 'all'
+    number = 1
+  }
+  const setting = { source: 'all', tagId: tag, sortId: sort }
+  if (to.query.source != 'all' || to.query.tagId !== tag || to.query.sortId !== sort || to.query.page !== String(number)) {
+    next({ path: to.path, query: { ...setting, page: String(number) } })
     return
   }
+  tagId.value = tag
+  sortId.value = sort
+  page.value = number
+  void setSongListSetting(setting)
   next()
-  source.value = _source as LX.OnlineSource
-  tagId.value = _tagId ?? ''
-  sortId.value = _sortId ?? ''
-  page.value = _page ? parseInt(_page) : 1
-  void setSongListSetting({ source: _source, tagId: _tagId, sortId: _sortId })
 }
 
-
 export default {
-  components: {
-    TagList,
-    SortTab,
-    ListView,
-    OpenListModal,
-  },
+  components: { TagList, SortTab, ListView, OpenListModal },
   beforeRouteEnter: verifyQueryParams,
   beforeRouteUpdate: verifyQueryParams,
   setup() {
-    const visibleOpenSongListModal = ref(false)
-
-    const sourceList = computed(() => {
-      return sources.map(s => ({ id: s, name: sourceNames.value[s] }))
-    })
-    const router = useRouter()
-    const route = useRoute()
-    const handleToggleSource = (id: LX.OnlineSource) => {
-      if (id == source.value) return
-      void router.replace({
-        path: route.path,
-        query: {
-          source: id,
-          tagId: '',
-        },
-      })
+    void loadTags()
+    const sourceList = computed(() => sources.map(id => ({ id, name: sourceNames.value[id] })))
+    const reload = ref(0)
+    const refresh = async() => {
+      const pending = loadTags()
+      if (tagId.value) await pending
+      reload.value++
     }
-
-    return {
-      source,
-      tagId,
-      sortId,
-      page,
-      sourceList,
-      handleToggleSource,
-      visibleOpenSongListModal,
-    }
+    return { tagId, sortId, page, sourceList, reload, refresh, visibleOpenSongListModal: ref(false) }
   },
 }
 </script>
@@ -136,6 +112,7 @@ export default {
 }
 .left {
   flex: auto;
+  min-width: 0;
   display: flex;
   flex-flow: row nowrap;
 }
@@ -148,67 +125,4 @@ export default {
     color: var(--color-primary-font-hover);
   }
 }
-
-
-.select {
-  font-size: 12px;
-  width: auto;
-  flex: none;
-  padding: 0 5px;
-
-  &:hover {
-    :global(.icon) {
-      opacity: 1;
-    }
-  }
-
-
-  :global {
-    .label-content {
-      background-color: transparent !important;
-      transition: color @transition-fast;
-      color: var(--color-font);
-      // line-height: 38px;
-      // height: 38px;
-      border-radius: 0;
-      &:hover {
-        // background: none !important;
-        color: var(--color-primary-font-hover);
-        .icon {
-          opacity: 1;
-          // color: var(--color-primary-font-hover);
-        }
-      }
-    }
-    // .label {
-    //   color: var(--color-font) !important;
-    // }
-    .icon {
-      svg {
-        width: .8em;
-      }
-      // opacity: .6;
-      // transition: color @transition-fast;
-      // color: var(--color-font-label);
-    }
-
-    .selection-list {
-      max-height: 500px;
-      box-shadow: 0 1px 4px 0 rgba(0,0,0,.2);
-      li {
-        // background-color: var(--color-main-background);
-        text-align: center;
-        line-height: 38px;
-        font-size: 13px;
-        &:hover {
-          background-color: var(--color-button-background-hover);
-        }
-        &:active {
-          background-color: var(--color-button-background-active);
-        }
-      }
-    }
-  }
-}
-
 </style>

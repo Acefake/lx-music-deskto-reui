@@ -10,7 +10,7 @@
     </div>
     <div :class="$style.popup" :style="popupStyle" :aria-hidden="!popupVisible" @click.stop>
       <div :class="$style.list" class="scroll">
-        <div :class="$style.tag" @click="handleToggleTag('')">{{ $t('default') }}</div>
+        <div :class="$style.tag" @click="handleToggleTag('')">{{ $t('artist_all') }}</div>
         <dl v-for="tagInfo in list" :key="tagInfo.name">
           <dt :class="$style.type">{{ tagInfo.name }}</dt>
           <dd v-for="tag in tagInfo.list" :key="tag.id" :class="$style.tag" @click="handleToggleTag(tag.id)">{{ tag.name }}</dd>
@@ -21,24 +21,19 @@
 </template>
 
 <script setup>
-import { watch, shallowReactive, ref, onMounted, onBeforeUnmount, computed, reactive } from '@common/utils/vueTools'
-import { setTags, getTags } from '@renderer/store/songList/action'
-import { tags } from '@renderer/store/songList/state'
+import { ref, onMounted, onBeforeUnmount, computed, reactive } from '@common/utils/vueTools'
+import { catalog } from '@renderer/store/songList/action'
 import { useRouter, useRoute } from '@common/utils/vueRouter'
 import { useI18n } from '@renderer/plugins/i18n'
 
 const props = defineProps({
-  source: {
-    type: String,
-    required: true,
-  },
   tagId: {
     type: String,
     required: true,
   },
   sortId: {
-    type: [String, undefined],
-    default: undefined,
+    type: String,
+    required: true,
   },
 })
 
@@ -46,37 +41,19 @@ const router = useRouter()
 const route = useRoute()
 const t = useI18n()
 
-const list = shallowReactive([])
+const list = computed(() => catalog().groups)
 const handleToggleTag = (id) => {
   void router.replace({
     path: route.path,
     query: {
-      source: props.source,
+      source: 'all',
       tagId: id,
       sortId: props.sortId,
     },
   })
   handleHide()
 }
-watch(() => props.source, async(source) => {
-  if (!source) return
-  // const source = (await getLeaderboardSetting()).source as LX.OnlineSource
-  let tagInfo = tags[source]
-  // console.log(await getTags(source))
-  if (tagInfo == null) setTags(tagInfo = await getTags(source), source)
-
-  list.splice(0, list.length, ...[{ name: window.i18n.t('songlist__tag_info_hot_tag'), list: [...tagInfo.hotTag] }, ...tagInfo.tags])
-}, {
-  immediate: true,
-})
-const tagName = computed(() => {
-  if (!props.tagId) return t('default')
-  for (const tags of list) {
-    const tag = tags.list.find(t => t.id == props.tagId)
-    if (tag) return tag.name
-  }
-  return props.tagId
-})
+const tagName = computed(() => props.tagId || t('artist_all'))
 
 const popupStyle = reactive({
   width: '645px',

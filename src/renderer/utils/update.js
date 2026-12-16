@@ -1,10 +1,15 @@
 import { httpGet } from './request'
 
+const repository = 'Acefake/lx-music-deskto-reui'
+export const projectUrl = 'https://github.com/' + repository
+export const releasesUrl = projectUrl + '/releases'
+export const feedbackUrl = projectUrl + '/issues'
+
 const versionUrls = [
-  'https://raw.githubusercontent.com/Acefake/lx-music-deskto-reui/master/publish/version.json',
-  'https://cdn.jsdelivr.net/gh/Acefake/lx-music-deskto-reui@master/publish/version.json',
+  'https://raw.githubusercontent.com/' + repository + '/master/publish/version.json',
+  'https://cdn.jsdelivr.net/gh/' + repository + '@master/publish/version.json',
 ]
-const latestReleaseUrl = 'https://api.github.com/repos/Acefake/lx-music-deskto-reui/releases/latest'
+const latestReleaseUrl = 'https://api.github.com/repos/' + repository + '/releases/latest'
 
 const request = async(url, retryNum = 0) => {
   return new Promise((resolve, reject) => {
@@ -34,7 +39,7 @@ export const getVersionInfo = async() => {
   const releaseBody = await request(latestReleaseUrl)
   const release = typeof releaseBody == 'string' ? JSON.parse(releaseBody) : releaseBody
   const version = typeof release?.tag_name == 'string' ? release.tag_name.replace(/^v/, '') : ''
-  if (!version) throw new Error('Invalid ReUI version metadata')
+  if (!version) throw new Error('Invalid YM Music version metadata')
   return {
     channel: 'reui',
     version,

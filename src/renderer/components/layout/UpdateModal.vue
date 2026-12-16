@@ -30,7 +30,7 @@ material-modal(:show="versionInfo.showModal" max-width="520px" min-width="400px"
           p 更新信息获取失败，可能是无法访问 GitHub 导致的，请手动检查更新。
           p
             | 检查方法：打开
-            button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl('https://github.com/Acefake/lx-music-deskto-reui/releases')")
+            button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl(releasesUrl)")
               span 软件发布页
               ExternalLink(:size="12")
             | ，查看「Latest」发布的
@@ -98,16 +98,19 @@ material-modal(:show="versionInfo.showModal" max-width="520px" min-width="400px"
         div(:class="$style.progressTrack")
           div(:class="[$style.progressFill, { [$style.progressIndeterminate]: !versionInfo.downloadProgress }]" :style="progressBarStyle")
       div(:class="$style.linksRow")
-        button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl('https://github.com/Acefake/lx-music-deskto-reui/releases')")
+        button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl(releasesUrl)")
           span 前往发布页手动下载
           ExternalLink(:size="12")
         span(:class="$style.dot") ·
-        button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl('https://lyswhut.github.io/lx-music-doc/desktop/faq')")
-          span 常见问题
+        button(type="button" :class="$style.inlineLink" aria-label="点击打开" @click="handleOpenUrl(feedbackUrl)")
+          span {{ $t('ym_feedback') }}
           ExternalLink(:size="12")
       div(:class="$style.btns")
         button(type="button" :class="[$style.btn, $style.btnSecondary]" @click="handleIgnoreClick") {{ isIgnored ? '取消忽略' : '忽略该版本' }}
-        button(v-if="versionInfo.status == 'downloading'" type="button" :class="[$style.btn, $style.btnPrimary]" disabled)
+        button(v-if="!versionInfo.canAutoUpdate" type="button" :class="[$style.btn, $style.btnPrimary]" @click="handleOpenUrl(releasesUrl)")
+          ExternalLink(:size="15")
+          span {{ $t('ym_download') }}
+        button(v-else-if="versionInfo.status == 'downloading'" type="button" :class="[$style.btn, $style.btnPrimary]" disabled)
           RefreshCw(:size="15" :class="$style.spin")
           span 下载更新中...
         button(v-else type="button" :class="[$style.btn, $style.btnPrimary]" @click="handleDownloadClick")
@@ -120,8 +123,10 @@ import { ArrowRight, CircleX, Download, ExternalLink, RefreshCw, Rocket } from '
 import { compareVer, sizeFormate } from '@common/utils'
 import { openUrl, clipboardWriteText } from '@common/utils/electron'
 import { dialog } from '@renderer/plugins/Dialog'
+import { checkVersion } from '@renderer/core/useApp/useUpdate'
+import { feedbackUrl, releasesUrl } from '@renderer/utils/update'
 import { versionInfo } from '@renderer/store'
-import { getIgnoreVersion, saveIgnoreVersion, quitUpdate, downloadUpdate, checkUpdate } from '@renderer/utils/ipc'
+import { getIgnoreVersion, saveIgnoreVersion, quitUpdate, downloadUpdate } from '@renderer/utils/ipc'
 
 export default {
   components: {
@@ -135,6 +140,8 @@ export default {
   setup() {
     return {
       versionInfo,
+      releasesUrl,
+      feedbackUrl,
     }
   },
   data() {
@@ -221,15 +228,11 @@ export default {
     },
     handleDownloadClick() {
       if (this.isIgnored) saveIgnoreVersion(this.ignoreVersion = null)
+      versionInfo.downloadProgress = null
       versionInfo.status = 'downloading'
-      downloadUpdate()
+      downloadUpdate(versionInfo.newVersion.version)
     },
-    handleCheckUpdate() {
-      if (this.isIgnored) saveIgnoreVersion(this.ignoreVersion = null)
-      versionInfo.status = 'checking'
-      versionInfo.reCheck = true
-      checkUpdate()
-    },
+    handleCheckUpdate: checkVersion,
     handleIgnoreFailTipClick() {
       localStorage.setItem('update__check_failed_tip', Date.now().toString())
       this.disabledIgnoreFailBtn = true

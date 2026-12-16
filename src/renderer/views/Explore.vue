@@ -27,6 +27,7 @@
         </div>
       </div>
       <button v-else :disabled="loading" @click="load">{{ $t(loading ? 'loading' : 'reui_retry') }}</button>
+      <HomeRecommendations :get-charts="getHomeCharts" />
       <div :class="$style.charts">
         <section v-for="board in charts" :key="board.id">
           <div :class="$style.heading">
@@ -74,7 +75,7 @@
 import { Heart, ListMusic, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { LIST_IDS } from '@common/constants'
 import { getMergedBoards, getListDetail } from '@renderer/store/leaderboard/action'
-import { computed, markRaw, ref, watch } from '@common/utils/vueTools'
+import { computed, markRaw, ref } from '@common/utils/vueTools'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
 import { appSetting } from '@renderer/store/setting'
 import { useI18n } from '@root/lang'
@@ -84,6 +85,7 @@ import { addTempPlayList } from '@renderer/store/player/action'
 import { playNext, togglePlay } from '@renderer/core/player'
 import sdk from '@renderer/utils/musicSdk'
 import ArtistDirectory from './ArtistDirectory.vue'
+import HomeRecommendations from './HomeRecommendations.vue'
 import lake from '../assets/reui-lake.jpg'
 
 const t = useI18n()
@@ -135,6 +137,7 @@ const loadChart = async(board, refresh = false) => {
   board.loading = true
   try {
     const { list } = await getListDetail(board.id, 1, refresh)
+    board.songs = markRaw(list)
     board.entries = list.slice(0, 4).map(musicInfo => ({ musicInfo: markRaw(musicInfo), listId: LIST_IDS.PLAY_LATER }))
   } catch {
     board.entries = []
@@ -142,12 +145,20 @@ const loadChart = async(board, refresh = false) => {
     board.loading = false
   }
 }
-watch(() => route.name == 'Explore' && !library.value && !recent.value, async home => {
-  if (!home || charts.value.length) return
-  const list = await getMergedBoards()
-  charts.value = list.slice(0, 3).map(({ id, name }) => ({ id, name, entries: [], loading: true }))
-  for (const board of charts.value) void loadChart(board)
-}, { immediate: true })
+const loadHomeCharts = async() => {
+  if (!charts.value.length) {
+    const list = await getMergedBoards()
+    charts.value = list.slice(0, 3).map(({ id, name }) => ({ id, name, entries: [], songs: [], loading: false }))
+  }
+  await Promise.all(charts.value.filter(board => !board.songs.length && !board.loading).map(async board => loadChart(board)))
+  return charts.value.map(board => board.songs)
+}
+
+let chartRequest
+const getHomeCharts = async() => {
+  chartRequest ??= loadHomeCharts().finally(() => { chartRequest = null })
+  return chartRequest
+}
 
 const picks = ref([])
 const loading = ref(false)
@@ -173,6 +184,7 @@ void load()
 
 <style lang="less" module>
 @import '@renderer/assets/styles/layout.less';
+@import './exploreShared.less';
 .explore {
   overflow-y: auto;
   padding: 0 clamp(10px, 2vw, 38px);
@@ -184,17 +196,8 @@ void load()
   b { font-weight: 500; }
   :where(button:hover) { color: var(--moss-action); }
 }
-.heading {
-  display: flex; align-items: center; justify-content: space-between; margin: 24px 0 14px;
-  &:first-child { margin-top: 6px; }
-  h1 { font-size: 30px; font-weight: 700; }
-  a { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 600; }
-  svg { width: 19px; height: 19px; }
-}
-.arrows {
-  display: flex; gap: 8px;
-  button { display: flex; padding: 4px; opacity: .72; }
-}
+.heading { .home-heading(); }
+.arrows { .home-actions(); }
 .shelf {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.25vw;
   :global(.cover-art) { position: relative; border-radius: @radius-border; overflow: hidden; margin-bottom: 7px; }
@@ -212,12 +215,7 @@ void load()
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; margin-top: 24px;
   .heading { margin: 0 0 8px; }
 }
-.chartTrack {
-  display: flex; align-items: center; gap: 4px; border-radius: @form-radius; padding: 5px 4px;
-  &:hover { background: var(--rail-hover); }
-  > button:first-child { width: 38px; height: 38px; flex: none; }
-  > button:nth-child(2) { min-width: 0; flex: 1; text-align: left; }
-}
+.chartTrack { .home-track(); }
 .recentPage {
   display: flex;
   flex-direction: column;

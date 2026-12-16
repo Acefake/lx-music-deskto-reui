@@ -78,8 +78,8 @@ export const checkUpdate = () => {
   rendererSend(WIN_MAIN_RENDERER_EVENT_NAME.update_check)
 }
 
-export const downloadUpdate = () => {
-  rendererSend(WIN_MAIN_RENDERER_EVENT_NAME.update_download_update)
+export const downloadUpdate = (version: string) => {
+  rendererSend(WIN_MAIN_RENDERER_EVENT_NAME.update_download_update, version)
 }
 
 export const quitUpdate = () => {

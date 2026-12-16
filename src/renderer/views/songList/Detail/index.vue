@@ -1,30 +1,40 @@
 <template>
   <div :class="$style.container">
     <div :class="$style.songListHeader">
-      <div class="cover-art" :class="$style.songListHeaderLeft" :style="{ backgroundImage: 'url('+(picUrl || listDetailInfo.info.img)+')' }">
-        <common-playlist-play v-if="listDetailInfo.id" :item="listDetailInfo" />
+      <div class="cover-art" :class="$style.songListHeaderLeft" :style="{ backgroundImage: 'url('+(picUrl || (current ? listDetailInfo.info.img : ''))+')' }">
+        <common-playlist-play v-if="!unavailable" :item="listDetailInfo" />
       </div>
-      <div :class="$style.songListHeaderMiddle">
-        <h3 :title="listDetailInfo.info.name">{{ listDetailInfo.info.name }}</h3>
-        <p :title="listDetailInfo.info.desc">{{ listDetailInfo.info.desc }}</p>
+      <div :class="$style.details">
+        <div v-if="current" :class="$style.heading">
+          <h3 :title="listDetailInfo.info.name">{{ listDetailInfo.info.name }}</h3>
+          <span v-if="listDetailInfo.total">{{ $t('list__track_count', { count: listDetailInfo.total }) }}</span>
+        </div>
+        <p v-if="current && listDetailInfo.info.desc" :title="listDetailInfo.info.desc">{{ listDetailInfo.info.desc }}</p>
+        <div :class="$style.actions">
+          <button type="button" :class="$style.primary" :disabled="unavailable" @click="playAll">
+            <Play :size="14" fill="currentColor" aria-hidden="true" />
+            {{ $t('list__play_all') }}
+          </button>
+          <button
+            type="button" :class="collected && $style.saved"
+            :disabled="unavailable || collecting" :aria-busy="collecting"
+            :aria-label="collected && !collecting ? $t('list__uncollect') : undefined"
+            @click="toggleSongListCollection(listDetailInfo.id, listDetailInfo.source, listDetailInfo.info.name)"
+          >
+            <LoaderCircle v-if="collecting" :size="15" :class="$style.spinner" aria-hidden="true" />
+            <Heart v-else :size="15" :fill="collected ? 'currentColor' : 'none'" aria-hidden="true" />
+            <span v-if="collecting">{{ $t('loading') }}</span>
+            <span v-else-if="collected" :class="$style.savedLabel">
+              <span>{{ $t('list__collected') }}</span>
+              <span>{{ $t('list__uncollect') }}</span>
+            </span>
+            <span v-else>{{ $t('list__collect') }}</span>
+          </button>
+        </div>
       </div>
-      <div :class="$style.songListHeaderRight">
-        <base-btn
-          :class="$style.headerRightBtn"
-          :disabled="!!listDetailInfo.noItemLabel"
-          @click="playSongListDetail(listDetailInfo.id, listDetailInfo.source, listDetailInfo.list)"
-        >
-          {{ $t('list__play') }}
-        </base-btn>
-        <base-btn
-          :class="$style.headerRightBtn"
-          :disabled="!!listDetailInfo.noItemLabel"
-          @click="addSongListDetail(listDetailInfo.id, listDetailInfo.source, listDetailInfo.info.name)"
-        >
-          {{ $t('list__collect') }}
-        </base-btn>
-        <base-btn :class="$style.headerRightBtn" @click="handleBack">{{ $t('back') }}</base-btn>
-      </div>
+      <button type="button" :class="$style.back" :title="$t('back')" :aria-label="$t('back')" @click="handleBack">
+        <ArrowLeft :size="18" aria-hidden="true" />
+      </button>
     </div>
     <div :class="$style.list">
       <material-online-list
@@ -42,11 +52,13 @@
 </template>
 
 <script lang="ts">
-import { ref, watch } from '@common/utils/vueTools'
+import { ArrowLeft, Heart, LoaderCircle, Play } from '@lucide/vue'
+import { dialog } from '@renderer/plugins/Dialog'
+import { computed, ref, watch } from '@common/utils/vueTools'
 import { listDetailInfo } from '@renderer/store/songList/state'
 import { setVisibleListDetail } from '@renderer/store/songList/action'
 import { useRouter } from '@common/utils/vueRouter'
-import { addSongListDetail, playSongListDetail } from './action'
+import { isCollected, isCollecting, playSongListDetail, toggleSongListCollection } from './action'
 import useList from './useList'
 import useKeyBack from './useKeyBack'
 
@@ -104,6 +116,7 @@ const verifyQueryParams = async function(this: any, to: { query: Query, path: st
 
 
 export default {
+  components: { ArrowLeft, Heart, LoaderCircle, Play },
   beforeRouteEnter: verifyQueryParams,
   beforeRouteUpdate: verifyQueryParams,
   setup() {
@@ -116,6 +129,19 @@ export default {
       handlePlayList,
     } = useList()
 
+
+    const current = computed(() => !!id.value && id.value === listDetailInfo.id && source.value === listDetailInfo.source)
+    const unavailable = computed(() => !current.value || !!listDetailInfo.noItemLabel)
+    const collected = computed(() => isCollected(id.value, source.value))
+    const collecting = computed(() => isCollecting(id.value, source.value))
+    const playAll = async() => {
+      const { id, source, list, page } = listDetailInfo
+      try {
+        await playSongListDetail(id, source, page === 1 ? list : undefined)
+      } catch {
+        void dialog({ message: window.i18n.t('list__load_failed') })
+      }
+    }
 
     const togglePage = (page: number) => {
       void getListData(source.value, id.value, page, refresh.value)
@@ -149,8 +175,12 @@ export default {
       listDetailInfo,
       listRef,
       togglePage,
-      addSongListDetail,
-      playSongListDetail,
+      toggleSongListCollection,
+      current,
+      unavailable,
+      collected,
+      collecting,
+      playAll,
       handlePlayList,
       handleBack,
     }
@@ -162,11 +192,6 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .container {
-  // position: absolute;
-  // left: 0;
-  // top: 0;
-  // width: 100%;
-  // height: 100%;
   display: flex;
   flex-flow: column nowrap;
 }
@@ -174,69 +199,117 @@ export default {
 .songListHeader {
   flex: none;
   display: flex;
-  flex-flow: row nowrap;
-  height: 80px;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 0 15px 14px 6px;
+
+  button:focus-visible {
+    outline: 2px solid var(--moss-action, var(--color-primary));
+    outline-offset: 2px;
+  }
 }
 .songListHeaderLeft {
   flex: none;
-  margin-left: 15px;
-  height: 100%;
-  aspect-ratio: 1 / 1;
+  width: 88px;
+  height: 88px;
   position: relative;
   overflow: hidden;
-  border-radius: @radius-border;
-  background-position: center;
-  background-size: cover;
-  opacity: .9;
-  box-shadow: 0 0 2px 0 rgba(0,0,0,.2);
+  border-radius: 12px;
+  background: var(--color-button-background) center / cover;
 }
-.playNum {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 4px;
-  background-color: rgba(0, 0, 0, 0.4);
-  color: #fff;
-  font-size: 12px;
-  text-align: right;
-  .mixin-ellipsis-1();
-}
-
-.songListHeaderMiddle {
-  flex: auto;
-  padding: 2px 7px;
+.details {
+  flex: 1;
   min-width: 0;
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--color-font);
+
+  p {
+    .mixin-ellipsis-1();
+    color: var(--color-font-label);
+    font-size: 12px;
+    line-height: 18px;
+    margin-bottom: 4px;
+  }
+}
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
   h3 {
     .mixin-ellipsis-1();
-    line-height: 1.2;
-    padding-bottom: 5px;
-    color: var(--color-font);
+    min-width: 0;
+    font-size: 19px;
+    line-height: 26px;
+    font-weight: 700;
   }
-  p {
-    .mixin-ellipsis(3);
+  span {
+    flex: none;
     font-size: 12px;
-    line-height: 1.2;
     color: var(--color-font-label);
   }
 }
-.songListHeaderRight {
-  flex: none;
+.actions {
   display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.actions button, button.back {
+  display: inline-flex;
   align-items: center;
-  padding-right: 15px;
-
-  .headerRightBtn {
-    border-radius: 0;
-    &:first-child {
-      border-top-left-radius: @form-radius;
-      border-bottom-left-radius: @form-radius;
-    }
-    &:last-child {
-      border-top-right-radius: @form-radius;
-      border-bottom-right-radius: @form-radius;
-    }
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--color-font) 20%, transparent);
+  border-radius: 8px;
+  color: var(--color-font);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .16s, filter .16s;
+  &:hover { background: var(--color-button-background-hover); }
+  &:disabled { opacity: .55; cursor: default; }
+}
+button.back {
+  flex: none;
+  width: 32px;
+  padding: 0;
+  border: 0;
+}
+.actions button.primary {
+  color: var(--feature-action, #111);
+  background: var(--moss-action, var(--color-primary));
+  border-color: transparent;
+  font-weight: 600;
+  &:enabled:hover { filter: brightness(.9); }
+}
+.actions button.saved {
+  border-color: color-mix(in srgb, #ef4555 38%, transparent);
+  svg { color: #ef4555; }
+  &:enabled:is(:hover, :focus-visible) .savedLabel {
+    span:first-child { visibility: hidden; }
+    span:last-child { visibility: visible; }
   }
+}
+.savedLabel {
+  display: grid;
+  span { grid-area: 1 / 1; }
+  span:last-child { visibility: hidden; }
+}
+@media (max-width: 620px) {
+  .heading { flex-wrap: wrap; }
+  .songListHeader { gap: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 1s linear infinite; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .list {

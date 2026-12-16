@@ -1,8 +1,8 @@
 <template lang="pug">
 dt#sync
   | {{ $t('setting__sync') }}
-  button(class="help-btn" :aria-label="$t('setting__sync_tip')" @click="openUrl('https://lyswhut.github.io/lx-music-doc/desktop/faq/sync')")
-    svg-icon(name="help-circle-outline")
+  button(class="help-btn" :aria-label="$t('ym_upstream')" @click="openUrl('https://lxmusic.toside.cn/desktop/faq/sync')")
+    small {{ $t('ym_upstream') }} ↗
 dd
   base-checkbox(id="setting_sync_enable" :model-value="appSetting['sync.enable']" :label="$t('setting__sync_enable')" @update:model-value="updateSetting({ 'sync.enable': $event })")
 

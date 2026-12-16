@@ -1,38 +1,73 @@
-import { tempListMeta, userLists } from '@renderer/store/list/state'
+import { reactive } from '@common/utils/vueTools'
+import { incompleteCollections, tempListMeta, userLists } from '@renderer/store/list/state'
 import { dialog } from '@renderer/plugins/Dialog'
 import syncSourceList from '@renderer/store/list/syncSourceList'
 import { getListDetail, getListDetailAll } from '@renderer/store/songList/action'
-import { createUserList, setTempList } from '@renderer/store/list/action'
+import { createUserList, removeUserList, setTempList } from '@renderer/store/list/action'
 import { playList } from '@renderer/core/player/action'
 import { LIST_IDS } from '@common/constants'
 import { toMD5 } from '@renderer/utils'
 
 const getListId = (id: string, source: LX.OnlineSource) => `${source}__${id}`
 
-export const addSongListDetail = async(id: string, source: LX.OnlineSource, name?: string) => {
-  // console.log(this.listDetail.info)
-  // if (!this.listDetail.info.name) return
-  const listId = getListId(id, source)
-  const targetList = userLists.find(l => l.sourceListId == listId)
-  if (targetList) {
-    const confirm = await dialog.confirm({
-      message: window.i18n.t('duplicate_list_tip', { name: targetList.name }),
-      cancelButtonText: window.i18n.t('lists__import_part_button_cancel'),
-      confirmButtonText: window.i18n.t('confirm_button_text'),
-    })
-    if (!confirm) return
-    void syncSourceList(targetList).catch(async() => dialog(window.i18n.t('list__load_failed')))
-    return
-  }
+const pending = reactive(new Set<string>())
 
-  const list = await getListDetailAll(id, source)
-  await createUserList({
-    name,
-    id: `${source}_${toMD5(listId)}`,
-    list,
-    source,
-    sourceListId: id,
-  })
+export const isCollecting = (id: string, source: LX.OnlineSource) => pending.has(getListId(id, source))
+
+const findCollectedList = (id: string, source: LX.OnlineSource) =>
+  userLists.find(item => item.source === source && item.sourceListId === id)
+
+export const isCollected = (id: string, source: LX.OnlineSource) => {
+  const item = findCollectedList(id, source)
+  return !!item && !incompleteCollections.has(item)
+}
+
+export const toggleSongListCollection = async(id: string, source: LX.OnlineSource, name?: string) => {
+  const listId = getListId(id, source)
+  if (!id || pending.has(listId)) return
+  pending.add(listId)
+  const targetList = findCollectedList(id, source)
+  const removing = targetList && !incompleteCollections.has(targetList)
+  try {
+    if (targetList) {
+      const localId = targetList.id
+      const confirmed = await dialog.confirm(removing ? {
+        type: 'warning',
+        message: window.i18n.t('list__uncollect_tip', { name: targetList.name }),
+        cancelButtonText: window.i18n.t('list__keep'),
+        confirmButtonText: window.i18n.t('list__uncollect'),
+      } : {
+        message: window.i18n.t('duplicate_list_tip', { name: targetList.name }),
+        cancelButtonText: window.i18n.t('lists__import_part_button_cancel'),
+        confirmButtonText: window.i18n.t('confirm_button_text'),
+      })
+      if (!confirmed || findCollectedList(id, source) !== targetList || targetList.id !== localId) return
+      if (removing) await removeUserList([localId])
+      else await syncSourceList(targetList)
+      return
+    }
+
+    const list = await getListDetailAll(id, source)
+    if (!list.length) throw new Error('Empty source list')
+    if (findCollectedList(id, source)) return
+    try {
+      await createUserList({
+        name,
+        id: `${source}_${toMD5(listId)}`,
+        list,
+        source,
+        sourceListId: id,
+      })
+    } catch (error) {
+      const item = findCollectedList(id, source)
+      if (item) incompleteCollections.add(item)
+      throw error
+    }
+  } catch {
+    void dialog({ message: window.i18n.t(removing ? 'list__uncollect_failed' : 'list__load_failed') })
+  } finally {
+    pending.delete(listId)
+  }
 }
 
 export const playSongListDetail = async(id: string, source: LX.OnlineSource, list?: LX.Music.MusicInfoOnline[], index: number = 0) => {

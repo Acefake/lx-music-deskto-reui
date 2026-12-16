@@ -1,6 +1,6 @@
 <template lang="pug">
-dt#other {{ $t('setting__other') }}
-dd
+dt#other.sectionTitle {{ $t('setting__other') }}
+dd.cleanup
   h3#other_resource_cache
     | {{ $t('setting__other_resource_cache') }}
     svg-icon(class="help-icon" name="help-circle-outline" :aria-label="$t('setting__other_resource_cache_tip')")
@@ -11,7 +11,7 @@ dd
     .p
       base-btn.btn(min :disabled="isDisabledResourceCacheClear" @click="clearResourceCache") {{ $t('setting__other_resource_cache_clear_btn') }}
 
-dd
+dd.cleanup
   h3#other_other_source {{ $t('setting__other_other_cache') }}
   div
     .p
@@ -24,7 +24,7 @@ dd
       base-btn.btn(min :disabled="isDisabledMusicUrlCacheClear" @click="handleClearMusicUrlCache") {{ $t('setting__other_music_url_clear_btn') }}
       base-btn.btn(min :disabled="isDisabledLyricRawCacheClear" @click="handleClearLyricRawCache") {{ $t('setting__other_lyric_raw_clear_btn') }}
 
-dd
+dd.cleanup
   h3#other_lyric_edited {{ $t('setting__other_lyric_edited_cache') }}
   div
     .p
@@ -33,7 +33,7 @@ dd
     .p
       base-btn.btn(min :disabled="isDisabledLyricEditedCacheClear" @click="handleClearLyricEditedCache") {{ $t('setting__other_lyric_edited_clear_btn') }}
 
-dd
+dd.cleanup
   h3#other_list {{ $t('setting__other_listdata') }}
   div
     .p
@@ -174,3 +174,30 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+dt.sectionTitle {
+  margin-bottom: 14px;
+}
+dd.cleanup {
+  margin-bottom: 22px;
+  padding-block: 20px;
+}
+.cleanup h3 {
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+.cleanup div.p {
+  padding: 0;
+  line-height: 1.6;
+}
+.cleanup .p + .p {
+  margin-top: 10px;
+}
+.cleanup .p + .p:last-child {
+  margin-top: 16px;
+}
+.cleanup .btn {
+  padding-block: 7px;
+}
+</style>

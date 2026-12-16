@@ -24,8 +24,8 @@ material-modal(:show="modelValue" bg-close teleport="#view" max-width="580px" mi
       div(:class="$style.note")
         p(:class="$style.ruleLink")
           | {{ $t('user_api__readme') }}
-          button(type="button" :class="$style.link" aria-label="https://lxmusic.toside.cn/desktop/custom-source" @click="handleOpenUrl('https://lyswhut.github.io/lx-music-doc/desktop/custom-source')")
-            span FAQ
+          button(type="button" :class="$style.link" aria-label="https://lxmusic.toside.cn/desktop/custom-source" @click="handleOpenUrl('https://lxmusic.toside.cn/desktop/custom-source')")
+            span {{ $t('ym_upstream') }}
             ExternalLink(:size="11")
         p {{ $t('user_api__note') }}
       div(:class="$style.btns")

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { autoUpdater } from 'electron-updater'
 import { log, isWin } from '@common/utils'
 import { mainOn } from '@common/mainIpc'
@@ -6,68 +8,12 @@ import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 
 autoUpdater.logger = log
 autoUpdater.autoDownload = false
-// autoUpdater.forceDevUpdateConfig = true
-// autoUpdater.autoDownload = false
-
-// let isFirstCheckedUpdate = true
-
-log.info('App starting...')
-
-
-// -------------------------------------------------------------------
-// Open a window that displays the version
-//
-// THIS SECTION IS NOT REQUIRED
-//
-// This isn't required for auto-updates to work, but it's easier
-// for the app to show a window than to have to click "About" to see
-// that updates are working.
-// -------------------------------------------------------------------
-// let win
-
-function sendStatusToWindow(text: string) {
-  log.info(text)
-  // ipcMain.send('message', text)
-}
-
-
-// -------------------------------------------------------------------
-// Auto updates
-//
-// For details about these events, see the Wiki:
-// https://github.com/electron-userland/electron-builder/wiki/Auto-Update#events
-//
-// The app doesn't need to listen to any events except `update-downloaded`
-//
-// Uncomment any of the below events to listen for them.  Also,
-// look in the previous section to see them being used.
-// -------------------------------------------------------------------
-// autoUpdater.on('checking-for-update', () => {
-// })
-// autoUpdater.on('update-available', (ev, info) => {
-// })
-// autoUpdater.on('update-not-available', (ev, info) => {
-// })
-// autoUpdater.on('error', (ev, err) => {
-// })
-// autoUpdater.on('download-progress', (ev, progressObj) => {
-// })
-// autoUpdater.on('update-downloaded', (ev, info) => {
-//   // Wait 5 seconds, then quit and install
-//   // In your application, you don't need to wait 5 seconds.
-//   // You could call autoUpdater.quitAndInstall(); immediately
-//   // setTimeout(function() {
-//   // autoUpdater.quitAndInstall()
-//   // }, 5000)
-
-// })
 
 interface WaitEvent {
   type: string
   info: any
 }
 
-// let waitEvent: WaitEvent[] = []
 const handleSendEvent = (action: WaitEvent) => {
   if (isExistWindow()) {
     setTimeout(() => { // 延迟发送事件，过早发送可能渲染进程还没启动完成
@@ -76,63 +22,29 @@ const handleSendEvent = (action: WaitEvent) => {
   }
 }
 
-let isUpdateAvailable = false
-let isPendingDownload = false
-
 export default () => {
-  autoUpdater.on('checking-for-update', () => {
-    sendStatusToWindow('Checking for update...')
-  })
-  autoUpdater.on('update-available', info => {
-    isUpdateAvailable = true
-    sendStatusToWindow('Update available.')
-    handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_available, info })
-    if (isPendingDownload) {
-      isPendingDownload = false
-      void autoUpdater.downloadUpdate().catch(() => {})
-    }
-  })
   autoUpdater.on('update-not-available', info => {
-    isUpdateAvailable = false
-    isPendingDownload = false
-    sendStatusToWindow('Update not available.')
+    log.info('Update not available.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_not_available, info })
   })
   autoUpdater.on('error', err => {
-    isPendingDownload = false
-    sendStatusToWindow('Error in auto-updater.')
+    log.info('Error in auto-updater.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: err.message })
   })
   autoUpdater.on('download-progress', progressObj => {
-    let log_message = `Download speed: ${progressObj.bytesPerSecond}`
-    log_message = `${log_message} - Downloaded ${progressObj.percent}%`
-    log_message = `${log_message} (progressObj.transferred/${progressObj.total})`
-    sendStatusToWindow(log_message)
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_progress, info: progressObj })
   })
   autoUpdater.on('update-downloaded', info => {
-    isPendingDownload = false
-    sendStatusToWindow('Update downloaded.')
+    log.info('Update downloaded.')
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_downloaded, info })
   })
 
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.update_check, () => {
-    console.log('check')
-    checkUpdate()
+    void checkUpdate()
   })
 
-  mainOn(WIN_MAIN_RENDERER_EVENT_NAME.update_download_update, () => {
-    if (!autoUpdater.isUpdaterActive()) {
-      handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'Updater is not active' })
-      return
-    }
-    if (isUpdateAvailable) {
-      void autoUpdater.downloadUpdate().catch(() => {})
-    } else {
-      isPendingDownload = true
-      autoUpdater.autoDownload = false
-      void autoUpdater.checkForUpdates().catch(() => {})
-    }
+  mainOn<string>(WIN_MAIN_RENDERER_EVENT_NAME.update_download_update, ({ params: version }) => {
+    void checkUpdate(version)
   })
 
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.quit_update, () => {
@@ -144,27 +56,33 @@ export default () => {
   })
 }
 
-const checkUpdate = () => {
-  // if (!isFirstCheckedUpdate) {
-  //   if (waitEvent.length) {
-  //     waitEvent.forEach((event, index) => {
-  //       setTimeout(() => { // 延迟发送事件，过早发送可能渲染进程还没启动完成
-  //         sendEvent(event.type, event.info)
-  //       }, 2000 * (index + 1))
-  //     })
-  //     waitEvent = []
-  //   }
-  //   return
-  // }
-  // isFirstCheckedUpdate = false
+const supportsAutoUpdate = () => isWin && process.arch == 'x64' && autoUpdater.isUpdaterActive() &&
+  !process.env.PORTABLE_EXECUTABLE_DIR && existsSync(join(process.resourcesPath, 'app-update.yml'))
 
-  // 由于集合安装包中不包含win arm版，这将会导致arm版更新失败
-  if (isWin && process.arch.includes('arm')) {
-    handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'failed' })
-  } else {
-    isUpdateAvailable = false
-    isPendingDownload = false
-    autoUpdater.autoDownload = global.lx.appSetting['common.tryAutoUpdate']
-    void autoUpdater.checkForUpdates().catch(() => {})
+// Revalidate the requested version against the installer feed before downloading.
+const checkUpdate = async(requestedVersion?: string) => {
+  if (!supportsAutoUpdate()) {
+    handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'manual' })
+    return
+  }
+  try {
+    const result = await autoUpdater.checkForUpdates()
+    if (!result?.isUpdateAvailable) return
+    if (result.updateInfo.version != requestedVersion) {
+      handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_available, info: result.updateInfo })
+      return
+    }
+    const timer = setTimeout(() => {
+      result.cancellationToken?.cancel()
+      handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'timeout' })
+    }, 60 * 60 * 1000)
+    try {
+      await autoUpdater.downloadUpdate(result.cancellationToken)
+    } finally {
+      clearTimeout(timer)
+    }
+  } catch (error) {
+    // electron-updater also forwards failures through its error event.
+    log.error(error)
   }
 }

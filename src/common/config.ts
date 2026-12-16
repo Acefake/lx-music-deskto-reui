@@ -21,8 +21,8 @@ export const windowSizeList: WindowSize[] = [
   {
     id: 2,
     name: 'medium',
-    width: 1020,
-    height: 660,
+    width: 1080,
+    height: 820,
   },
   {
     id: 3,

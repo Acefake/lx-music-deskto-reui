@@ -40,4 +40,7 @@ export const tempListMeta = {
 
 export const fetchingListStatus = reactive<Record<string, boolean>>({})
 
+// The list record can exist even when the separate track write failed.
+export const incompleteCollections = reactive(new WeakSet<LX.List.UserListInfo>())
+
 export const listUpdateTimes = reactive<Record<string, string>>({})

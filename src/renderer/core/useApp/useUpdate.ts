@@ -1,5 +1,7 @@
-import { nextTick, onBeforeUnmount, watch } from '@common/utils/vueTools'
+import { onBeforeUnmount, watch } from '@common/utils/vueTools'
 import {
+  checkUpdate,
+  downloadUpdate,
   onUpdateAvailable,
   onUpdateDownloaded,
   onUpdateError,
@@ -9,43 +11,43 @@ import {
   getLastStartInfo,
   saveLastStartInfo,
 } from '@renderer/utils/ipc'
-import { compareVer, isWin } from '@common/utils'
+import { compareVer } from '@common/utils'
 import { isShowChangeLog, versionInfo } from '@renderer/store'
 import { getVersionInfo } from '@renderer/utils/update'
-import { dialog } from '@renderer/plugins/Dialog'
 import { appSetting } from '@renderer/store/setting'
+
+export const checkOnStartup = () => {
+  if (versionInfo.status != 'idle') return
+  versionInfo.status = 'checking'
+  checkUpdate()
+}
+
+/** Refresh release information without starting an installer download. */
+export const checkVersion = async() => {
+  if (versionInfo.status != 'idle' && versionInfo.status != 'error') return
+  versionInfo.status = 'checking'
+  versionInfo.downloadProgress = null
+  try {
+    const info = await getVersionInfo()
+    if (versionInfo.status != 'checking') return
+    versionInfo.newVersion = info
+    versionInfo.isLatest = compareVer(versionInfo.version, info.version) >= 0
+    versionInfo.isUnknown = false
+    versionInfo.status = 'idle'
+  } catch {
+    if (versionInfo.status != 'checking') return
+    versionInfo.isLatest = false
+    versionInfo.isUnknown = true
+    versionInfo.status = 'error'
+  }
+}
 
 export default () => {
   let isShowedChangeLog = false
 
-  // 更新超时定时器
-  let updateTimeout: number | null = null
-  const startUpdateTimeout = () => {
-    if (window.lx.isProd && !(isWin && process.arch.includes('arm'))) {
-      updateTimeout = window.setTimeout(() => {
-        updateTimeout = null
-        void nextTick(() => {
-          showUpdateModal()
-          setTimeout(() => {
-            void dialog({
-              type: 'warning',
-              title: '下载超时',
-              message: window.i18n.t('update__timeout_top'),
-              confirmButtonText: window.i18n.t('alert_button_text'),
-            })
-          }, 500)
-        })
-      }, 60 * 60 * 1000)
-    }
-  }
-
-  const clearUpdateTimeout = () => {
-    if (!updateTimeout) return
-    clearTimeout(updateTimeout)
-    updateTimeout = null
-  }
-
   const handleShowChangeLog = () => {
+    const latest = versionInfo.newVersion
+    if (!latest || versionInfo.isUnknown) return
     isShowedChangeLog = true
     void getLastStartInfo().then((version) => {
       if (version == process.versions.app) return
@@ -53,50 +55,21 @@ export default () => {
       if (!appSetting['common.showChangeLog']) return
       if (version) {
         if (compareVer(process.versions.app, version) < 0) return
-        if (compareVer(version, versionInfo.newVersion!.version) >= 0) return
+        if (compareVer(version, latest.version) >= 0) return
       } else if (
         // 如果当前版本不在已发布的版本中，则不需要显示更新日志
-        ![{ version: versionInfo.newVersion!.version, desc: '' }, ...(versionInfo.newVersion!.history ?? [])]
+        ![{ version: latest.version, desc: '' }, ...(latest.history ?? [])]
           .some(i => i.version == process.versions.app)
       ) return
       isShowChangeLog.value = true
     })
   }
 
-  const handleGetVersionInfo = async(): Promise<NonNullable<typeof versionInfo['newVersion']>> => {
-    return (versionInfo.newVersion?.history && !versionInfo.reCheck
-      ? Promise.resolve(versionInfo.newVersion)
-      : getVersionInfo().then((body: any) => {
-        versionInfo.newVersion = body
-        return body
-      })
-    ).catch(() => {
-      if (versionInfo.newVersion) return versionInfo.newVersion
-      let result = {
-        version: '0.0.0',
-        desc: '',
-      }
-      versionInfo.newVersion = result
-      return result
-    })
-  }
-
-  let versionInfoPromise: null | ReturnType<typeof handleGetVersionInfo> = null
-
-  const showUpdateModal = (status?: LX.UpdateStatus) => {
-    if (versionInfoPromise) {
-      if (
-        // @ts-expect-error
-        versionInfoPromise.resolved &&
-        versionInfo.reCheck) {
-        versionInfoPromise = handleGetVersionInfo()
-      }
-    } else versionInfoPromise = handleGetVersionInfo()
-    // eslint-disable-next-line @typescript-eslint/promise-function-async
-    void versionInfoPromise.then((result) => {
-      versionInfo.reCheck = false
-
-      if (result.version == '0.0.0') {
+  const showUpdateModal = () => {
+    const current = versionInfo.newVersion
+    void getVersionInfo().catch(() => current).then(async result => {
+      if (current !== versionInfo.newVersion || versionInfo.status == 'downloaded' || versionInfo.status == 'error') return
+      if (!result || result.version == '0.0.0') {
         versionInfo.isUnknown = true
         versionInfo.status = 'error'
         let ignoreFailTipTime = parseInt(localStorage.getItem('update__check_failed_tip') ?? '0')
@@ -105,6 +78,8 @@ export default () => {
         }
         return
       }
+      if (current && current.version != result.version) result = current
+      versionInfo.newVersion = result
       versionInfo.isUnknown = false
       if (compareVer(versionInfo.version, result.version) != -1) {
         versionInfo.status = 'idle'
@@ -113,78 +88,64 @@ export default () => {
         return
       }
 
-      return getIgnoreVersion().then((ignoreVersion) => {
-        versionInfo.isLatest = false
-        let preStatus = versionInfo.status
-        if (status) versionInfo.status = status
-        if (result.version === ignoreVersion) return
-        void nextTick(() => {
-          versionInfo.showModal = true
-          if (status == 'error' && preStatus == 'downloading' && !localStorage.getItem('update__download_failed_tip')) {
-            setTimeout(() => {
-              void dialog({
-                type: 'error',
-                title: '自动更新失败',
-                message: window.i18n.t('update__error_top'),
-                confirmButtonText: window.i18n.t('alert_button_text'),
-              }).finally(() => {
-                localStorage.setItem('update__download_failed_tip', '1')
-              })
-            }, 500)
-          }
-        })
-      })
-    }).finally(() => {
-      // @ts-expect-error
-      versionInfoPromise!.resolved = true
+      versionInfo.isLatest = false
+      if (versionInfo.status == 'checking') versionInfo.status = 'idle'
+      if (result.version == await getIgnoreVersion()) return
+      versionInfo.showModal = true
     })
   }
 
   const rUpdateAvailable = onUpdateAvailable(({ params: info }) => {
-    // versionInfo.isDownloading = true
-    // console.log(info)
-    versionInfo.newVersion = {
-      version: info.version,
-      desc: info.releaseNotes as string,
-    }
+    const startup = versionInfo.status == 'checking'
+    versionInfo.canAutoUpdate = true
+    versionInfo.newVersion = { version: info.version, desc: info.releaseNotes as string }
     versionInfo.isLatest = false
-    if (appSetting['common.tryAutoUpdate']) {
-      versionInfo.status = 'downloading'
-      startUpdateTimeout()
-    }
-    void nextTick(() => {
+    versionInfo.isUnknown = false
+    versionInfo.status = 'checking'
+    void getIgnoreVersion().then(ignored => {
+      if (info.version == ignored) {
+        versionInfo.status = 'idle'
+        return
+      }
+      if (startup && appSetting['common.tryAutoUpdate']) {
+        versionInfo.status = 'downloading'
+        downloadUpdate(info.version)
+      }
       showUpdateModal()
     })
   })
   const rUpdateNotAvailable = onUpdateNotAvailable(({ params: info }) => {
-    clearUpdateTimeout()
-    // versionInfo.newVersion = {
-    //   version: info.version,
-    //   desc: info.releaseNotes as string,
-    // }
-    void handleGetVersionInfo().finally(() => {
-      versionInfo.isLatest = true
-      versionInfo.isUnknown = false
-      versionInfo.status = 'idle'
-      handleShowChangeLog()
-    })
+    versionInfo.canAutoUpdate = true
+    versionInfo.status = 'checking'
+    versionInfo.newVersion = { version: info.version, desc: info.releaseNotes as string }
+    showUpdateModal()
   })
-  const rUpdateError = onUpdateError((params) => {
-    clearUpdateTimeout()
-    // versionInfo.status = 'error'
-    void nextTick(() => {
-      showUpdateModal('error')
-    })
+  const showDownloadResult = async() => {
+    const version = versionInfo.newVersion?.version
+    if (version && version != await getIgnoreVersion()) versionInfo.showModal = true
+  }
+  const rUpdateError = onUpdateError(({ params }) => {
+    versionInfo.canAutoUpdate = params != 'manual'
+    if (versionInfo.status == 'downloading') {
+      versionInfo.status = 'error'
+      void showDownloadResult()
+      return
+    }
+    versionInfo.newVersion = null
+    versionInfo.status = 'checking'
+    showUpdateModal()
   })
   const rUpdateProgress = onUpdateProgress(({ params: progress }) => {
     versionInfo.downloadProgress = progress
   })
   const rUpdateDownloaded = onUpdateDownloaded(({ params: info }) => {
-    clearUpdateTimeout()
-    // versionInfo.status = 'downloaded'
-    void nextTick(() => {
-      showUpdateModal('downloaded')
-    })
+    if (info.version != versionInfo.newVersion?.version) {
+      versionInfo.newVersion = { version: info.version, desc: info.releaseNotes as string }
+    }
+    versionInfo.isLatest = false
+    versionInfo.isUnknown = false
+    versionInfo.status = 'downloaded'
+    void showDownloadResult()
   })
 
   watch(() => versionInfo.showModal, (visible) => {
@@ -195,7 +156,6 @@ export default () => {
   })
 
   onBeforeUnmount(() => {
-    clearUpdateTimeout()
     rUpdateAvailable()
     rUpdateNotAvailable()
     rUpdateError()

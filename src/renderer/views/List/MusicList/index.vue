@@ -1,9 +1,15 @@
 <template>
   <div :class="$style.list">
-    <h1 :class="$style.playlistTitle">
-      <span :title="playlistName">{{ playlistName }}</span>
-      <small>({{ list.length }})</small>
-    </h1>
+    <header :class="$style.playlistHeader">
+      <h1 :class="$style.playlistTitle">
+        <span :title="playlistName">{{ playlistName }}</span>
+        <small>({{ list.length }})</small>
+      </h1>
+      <button type="button" :class="$style.play" :disabled="!list.length" @click="handlePlayMusic(0)">
+        <Play :size="14" fill="currentColor" aria-hidden="true" />
+        {{ $t('reui_play_list') }}
+      </button>
+    </header>
     <div class="thead">
       <table>
         <thead>
@@ -88,6 +94,7 @@
 </template>
 
 <script>
+import { Play } from '@lucide/vue'
 import ArtistLinks from '@renderer/components/material/ArtistLinks.vue'
 import { clipboardWriteText } from '@common/utils/electron'
 import { assertApiSupport } from '@renderer/store/utils'
@@ -109,6 +116,7 @@ import { defaultList, loveList, tempList, userLists } from '@renderer/store/list
 export default {
   name: 'MusicList',
   components: {
+    Play,
     ArtistLinks,
     SearchList,
     MusicSortModal,
@@ -384,17 +392,42 @@ export default {
     }
   }
 }
+.playlistHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  margin: 6px 6px 4px;
+}
 .playlistTitle {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  flex: none;
-  margin: 6px 6px 4px;
+  min-width: 0;
+  margin: 0;
   font-size: 20px;
   font-weight: 600;
   line-height: 1.4;
   span { min-width: 0; .mixin-ellipsis-1(); }
   small { flex: none; font-size: 14px; font-weight: 400; opacity: .65; }
+}
+.play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: @radius-pill;
+  background: var(--moss-action, var(--color-primary));
+  color: var(--feature-action, #111);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover:not(:disabled) { filter: brightness(1.12); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  &:disabled { opacity: .45; cursor: default; }
 }
 .content {
   min-height: 0;

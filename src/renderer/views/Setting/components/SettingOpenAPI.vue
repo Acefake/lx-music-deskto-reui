@@ -1,5 +1,5 @@
 <template lang="pug">
-dt#sync {{ $t('setting__open_api') }}
+dt#open_api {{ $t('setting__open_api') }}
 dd.gap-top
   div
     .p
@@ -19,7 +19,7 @@ dd.gap-top
   div
     .p
       | {{ $t('setting__open_api_tip') }}
-      strong.hover.underline(aria-label="https://lyswhut.github.io/lx-music-doc/desktop/faq/open-api" @click="openUrl('https://lyswhut.github.io/lx-music-doc/desktop/open-api')") {{ $t('setting__open_api_tip_link') }}
+      strong.hover.underline(aria-label="https://lxmusic.toside.cn/desktop/open-api" @click="openUrl('https://lxmusic.toside.cn/desktop/open-api')") {{ $t('ym_upstream') }}
 </template>
 
 <script>

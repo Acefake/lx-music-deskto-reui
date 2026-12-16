@@ -4,7 +4,7 @@
       <ul>
         <li v-for="item in props.listInfo.list" :key="item.source + item.id" :class="$style.item" @click="toDetail(item)">
           <div class="cover-art" :class="$style.image">
-            <common-playlist-play :item="item" />
+            <common-playlist-play :class="$style.playList" :item="item" />
             <img :class="$style.img" loading="lazy" decoding="async" :src="item.img">
           </div>
           <div :class="$style.desc">
@@ -144,6 +144,29 @@ defineExpose({
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.image .playList {
+  inset: auto 8px 8px auto;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: @radius-pill;
+  background: rgba(0, 0, 0, .65);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 1;
+  transition: background-color .18s ease;
+
+  &::after { content: attr(aria-label); }
+  svg { width: 15px; height: 15px; }
+  &:hover:not(:disabled) { background: rgba(0, 0, 0, .85); }
+  &:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  &:disabled { cursor: progress; }
 }
 
 .desc {

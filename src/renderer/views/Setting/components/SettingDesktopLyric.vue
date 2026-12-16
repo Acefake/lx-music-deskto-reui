@@ -322,7 +322,7 @@ export default {
   width: 80%;
   aspect-ratio: 1 / 1;
   background-color: var(--pcr-color);
-  border-radius: @radius-border;
+  border-radius: var(--settings-control-radius);
   cursor: pointer;
   transition: @transition-fast !important;
   transition-property: background-color, opacity !important;

@@ -4,6 +4,8 @@ import musicSdk from '@renderer/utils/musicSdk'
 import { markRaw, markRawList } from '@common/utils/vueTools'
 import {
   tags,
+  sources,
+  sortList,
   listInfo,
   listDetailInfo,
   selectListInfo,
@@ -17,7 +19,8 @@ import type {
   TagInfo,
 } from './state'
 
-const cache = new Map<string, ListInfo>()
+import { createPager, mergeTags, selectSources, supportsSort } from './merge'
+
 const detailCache = new Map<string, Promise<ListDetailInfo>>()
 
 export const setTags = (tagInfo: TagInfo, source: LX.OnlineSource) => {
@@ -27,6 +30,7 @@ export const setTags = (tagInfo: TagInfo, source: LX.OnlineSource) => {
 let listInfoVersion = 0
 export const clearList = () => {
   listInfoVersion++
+  readers.clear()
   listInfo.list = []
   listInfo.total = 0
   listInfo.noItemLabel = ''
@@ -34,13 +38,12 @@ export const clearList = () => {
   listInfo.key = ''
 }
 
-export const setList = (result: ListInfo, tagId: string, sortId: string, page: number) => {
+const setList = (result: Pick<ListInfo, 'list' | 'total' | 'limit'>, tagId: string, sortId: string, page: number) => {
   listInfo.list = markRaw([...result.list])
-  if (page == 1 || (result.total && result.list.length)) listInfo.total = result.total
-  else listInfo.total = result.limit * page
+  listInfo.total = result.total
   listInfo.limit = result.limit
   listInfo.page = page
-  listInfo.source = result.source
+  listInfo.source = undefined
   listInfo.tagId = tagId
   listInfo.sortId = sortId
   if (result.list.length) listInfo.noItemLabel = ''
@@ -87,41 +90,70 @@ export const getTags = async<T extends LX.OnlineSource>(source: T) => {
 }
 
 
-/**
- * 获取歌单列表
- * @param source 歌单源
- * @param tabId 类型id
- * @param sortId 排序
- * @param page 页数
- * @param isRefresh 是否跳过缓存
- * @returns
- */
-export const getAndSetList = async(source: LX.OnlineSource, tabId: string, sortId: string, page: number, isRefresh = false) => {
-  // let source = rootState.setting.songList.source
-  // let tabId = rootState.setting.songList.tagInfo.id
-  // let sortId = rootState.setting.songList.sortId
-  // console.log(sortId)
-  let key = `slist__${source}__${sortId}__${tabId}__${page}`
-  // if (state.list.list.length && state.list.key == key) return
-  if (!isRefresh && listInfo.key == key && listInfo.list.length) return
-  const version = ++listInfoVersion
-  listInfo.key = key
-  if (!isRefresh && cache.has(key)) {
-    setList(cache.get(key)!, tabId, sortId, page)
-    return
+const withTimeout = async<T>(task: Promise<T>) => {
+  let timer: number | undefined
+  try {
+    return await Promise.race([task, new Promise<never>((resolve, reject) => {
+      timer = window.setTimeout(() => { reject(new Error('Playlist request timeout')) }, 8000)
+    })])
+  } finally {
+    window.clearTimeout(timer)
   }
-  listInfo.list = []
-  listInfo.noItemLabel = window.i18n.t('list__loading')
-  return musicSdk[source]?.songList.getList(sortId, tabId, page).then((result: ListInfo) => {
-    if (version != listInfoVersion) return
-    cache.set(key, result)
-    setList(result, tabId, sortId, page)
-  }).catch((error: any) => {
-    if (version != listInfoVersion) return
-    clearList()
-    listInfo.noItemLabel = window.i18n.t('list__load_failed')
-    console.log(error)
+}
+
+let loadingTags: Promise<void> | undefined
+export const loadTags = async() => {
+  const missing = sources.filter(source => !tags[source])
+  loadingTags ??= Promise.allSettled(missing.map(async source => withTimeout(getTags(source)))).then(results => {
+    // Publish a complete batch so a tag cannot gain sources between pages.
+    results.forEach((result, index) => {
+      if (result.status == 'fulfilled') setTags(result.value, missing[index])
+    })
+    loadingTags = undefined
   })
+  return loadingTags
+}
+
+export const catalog = () => mergeTags(sources.flatMap(source => tags[source] ?? []), window.i18n.t('songlist__tag_info_hot_tag'))
+
+export const getSortNames = (tag: string) => {
+  const ids = catalog().ids.get(tag)
+  return [...new Set(sources.flatMap(source => {
+    if (tag && (!ids?.has(source) || !supportsSort(source, tag))) return []
+    return sortList[source]?.map(option => option.name) ?? []
+  }))]
+}
+
+const readers = new Map<string, ReturnType<typeof createPager>>()
+
+export const getAndSetList = async(tagId: string, sortId: string, page: number, refresh = false) => {
+  const key = JSON.stringify([tagId, sortId])
+  const version = ++listInfoVersion
+  const current = () => version == listInfoVersion
+  let read = refresh ? undefined : readers.get(key)
+  // An in-flight reader owns its queues until the version check succeeds.
+  readers.clear()
+  if (!read) {
+    const selected = selectSources(sources, sortList, catalog().ids, tagId, sortId)
+    read = createPager(selected.map(item => async page => {
+      return withTimeout<ListInfo>(musicSdk[item.source].songList.getList(item.sortId, item.tagId, page))
+    }))
+  }
+  listInfo.noItemLabel = window.i18n.t('list__loading')
+  try {
+    const result = await read(page, current)
+    if (!current()) return
+    readers.set(key, read)
+    listInfo.key = JSON.stringify([tagId, sortId, result.page])
+    setList(result, tagId, sortId, result.page)
+    return result.page
+  } catch {
+    if (!current()) return
+    listInfo.list = []
+    listInfo.total = 0
+    listInfo.key = null
+    listInfo.noItemLabel = window.i18n.t('list__load_failed')
+  }
 }
 
 /**
