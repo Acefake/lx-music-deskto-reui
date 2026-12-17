@@ -1,5 +1,5 @@
 <template>
-  <main class="scroll player-scroll" :class="[$style.explore, { [$style.recentPage]: recent }]">
+  <main class="scroll player-scroll" :class="[$style.explore, { [$style.home]: !library && !recent, [$style.recentPage]: recent }]">
     <div v-if="recent || library" :class="$style.heading">
       <h1>{{ $t(recent ? 'reui_recent' : 'moss_library') }}</h1>
     </div>
@@ -196,10 +196,13 @@ void load()
   b { font-weight: 500; }
   :where(button:hover) { color: var(--moss-action); }
 }
+.home {
+  padding-inline: max(clamp(10px, 2vw, 38px), calc(50% - 700px));
+}
 .heading { .home-heading(); }
 .arrows { .home-actions(); }
 .shelf {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.25vw;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: min(1.25vw, 20px);
   :global(.cover-art) { position: relative; border-radius: @radius-border; overflow: hidden; margin-bottom: 7px; }
   img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; transition: filter .18s ease; }
   :global(.cover-art:hover) img { filter: brightness(.75); }
@@ -212,7 +215,7 @@ void load()
   svg { flex: none; }
 }
 .charts {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; margin-top: 24px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: min(2vw, 32px); margin-top: 24px;
   .heading { margin: 0 0 8px; }
 }
 .chartTrack { .home-track(); }

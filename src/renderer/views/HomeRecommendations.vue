@@ -150,7 +150,7 @@ const play = async index => {
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 2vw;
+  column-gap: min(2vw, 32px);
   @container (width < 720px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @container (width < 480px) { grid-template-columns: minmax(0, 1fr); }
 }

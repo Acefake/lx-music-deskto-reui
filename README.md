@@ -7,7 +7,7 @@
 <p align="center">适用于 Windows 和 macOS 的桌面音乐播放器</p>
 
 <p align="center">
-  <a href="https://github.com/Acefake/lx-music-deskto-reui/releases/latest"><img src="https://img.shields.io/badge/version-1.0.5-blue?style=flat-square" alt="Version 1.0.5" /></a>
+  <a href="https://github.com/Acefake/lx-music-deskto-reui/releases/latest"><img src="https://img.shields.io/badge/version-1.0.6-blue?style=flat-square" alt="Version 1.0.6" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green?style=flat-square" alt="Apache License 2.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20arm64-lightgrey?style=flat-square" alt="Windows x64 / macOS arm64" />
   <img src="https://img.shields.io/badge/stack-Electron%2045%20%7C%20Vue%203%20%7C%20Vite-4b32c3?style=flat-square" alt="Electron 45 / Vue 3 / Vite" />
